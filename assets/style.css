@@ -171,5 +171,5 @@ body{font-size:16px;line-height:1.85}
 @media(max-width:650px){.work-grid{grid-template-columns:1fr}}
 
 /* 2026-11-29: direct, price-aware homepage headline */
-.hero h1{font-size:clamp(42px,4.2vw,60px);letter-spacing:-.06em;line-height:1.12}
-@media(max-width:650px){.hero h1{font-size:clamp(32px,9.4vw,42px);line-height:1.15}}
+.hero h1{font-size:clamp(40px,4.3vw,58px);letter-spacing:-.055em;line-height:1.13}
+@media(max-width:650px){.hero h1{font-size:clamp(32px,9.2vw,38px);line-height:1.16;letter-spacing:-.045em}}
