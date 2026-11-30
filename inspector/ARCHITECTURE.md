@@ -73,6 +73,11 @@ Do not use the asynchronous `/crawl` endpoint for the initial MVP: its result re
 - A clear route returns the visitor to WP Edition for improvement consultation.
 - The tool identifies itself as a preliminary diagnostic, not a security audit or guarantee of results.
 
+## Diagnostic rulebook
+
+- See [DIAGNOSTIC_RULES.md](./DIAGNOSTIC_RULES.md) for the evidence-led deterministic checks, finding schema, priority/confidence labels, report composition, and calibration test matrix.
+- Do not introduce an overall numeric score until the rules have been tested against varied real sites and calibrated.
+
 ## Current status
 
 - Front-end consent and URL-entry prototype exists in `inspector/index.html`.
