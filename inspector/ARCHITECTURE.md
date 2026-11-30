@@ -1,0 +1,81 @@
+# Website Inspector — implementation notes
+
+Last updated: 2026-11-30
+
+## Product placement
+
+- The Inspector itself lives on the official studioCALX Cloudflare Pages site at `/inspector/`.
+- The official site introduces the tool and demonstrates studioCALX's approach.
+- WP Edition remains the Japanese-first sales and consultation site. Its homepage should send visitors to the official Inspector, then the Inspector's result page should send them back to WP Edition for improvement options and consultation.
+- Do not publish cross-site links to the branch preview. Use the production URL only after the official-site release is approved.
+
+## User journey
+
+1. Visitor enters a public website URL.
+2. Visitor confirms they own/manage the site or have permission, and consents to retrieval and analysis of public pages.
+3. Server validates the URL and retrieves a strictly limited set of public pages.
+4. Deterministic checks extract observable facts (title, metadata, headings, links, image alt text, page weight, viewport metadata, contact paths, etc.).
+5. The report separates:
+   - Observed facts
+   - AI/model interpretations
+   - Unknowns that cannot be inferred from public pages (traffic, sales, conversion rate, search position, analytics, CMS/server internals).
+6. The report prioritizes practical improvements and shows one concrete redesigned homepage/hero concept.
+7. The visitor can return to WP Edition for improvement plans and consultation.
+
+## Recommended deployment shape
+
+- Keep the static Pages site as the public front end.
+- Put URL retrieval and analysis behind a server-side endpoint. Never fetch arbitrary user URLs directly from browser JavaScript.
+- Preferred separation: a Pages Function validates the request and calls a dedicated Inspector Worker through a Cloudflare Service Binding. The Worker owns retrieval policy and secrets. This keeps the public site, user-facing form, and untrusted target-site fetching separate.
+- Do not add a Wrangler configuration file blindly. First inspect/download the existing Cloudflare Pages project configuration from the dashboard; Cloudflare warns that adding a Wrangler file makes it the configuration source of truth.
+
+## Retrieval strategy
+
+### Phase 1: low-cost HTTP inspection
+
+Start with standard server-side HTTP retrieval for simple public HTML pages. Extract only what is needed. Limit the crawl to the homepage and a small number of same-origin pages selected by links (for example, up to 5 pages total). Set strict response-size, redirect-count, and execution-time limits.
+
+### Phase 2: optional rendered-page fallback
+
+For JavaScript-heavy pages, evaluate Cloudflare Browser Run's `/content` Quick Action. It can capture fully rendered HTML, including the document head. Prefer a Workers Browser Run binding over storing an API token in client code. Use it only when the simple HTTP path is insufficient, with a per-day/per-report budget and usage monitoring.
+
+Do not use the asynchronous `/crawl` endpoint for the initial MVP: its result retention and larger crawl scope are unnecessary for a small diagnostic.
+
+## Security requirements
+
+- Accept only `http:` and `https:`.
+- Reject localhost, loopback, private, link-local, multicast, reserved, and non-global IPv4/IPv6 destinations.
+- Validate DNS results and revalidate every redirect destination; cap redirects.
+- Prevent DNS rebinding and do not permit arbitrary ports.
+- Limit pages per report, response bytes, MIME types, redirects, concurrency, and execution time.
+- Do not send cookies, credentials, authorization headers, or user session data to target sites.
+- Never submit forms, log in, click destructive controls, or change the target site.
+- Treat all retrieved HTML/text as untrusted input. It must never override system instructions or trigger tool use.
+- Keep API keys and provider credentials server-side. Add rate limiting and abuse controls.
+- Return safe, useful error messages for blocked, private, timed-out, or inaccessible sites.
+
+## Privacy and cost controls
+
+- Do not retain retrieved HTML or screenshots after report generation by default.
+- Do not store URLs or report contents longer than necessary; if report saving is introduced, make it a separate explicit opt-in.
+- Explain any third-party processing before consent. Do not promise that data never leaves Cloudflare if an external AI provider is later used.
+- Begin with deterministic checks. Add AI interpretation only after selecting a provider, confirming account access and cost, and setting hard usage caps.
+- Do not enable paid services or upgrade plans without user approval.
+
+## MVP acceptance criteria
+
+- URL and consent validation works on desktop and mobile.
+- Server rejects unsafe URLs and unsafe redirect targets.
+- A normal public site can be inspected without authentication.
+- The report contains observed facts, prioritized issues, and clearly labelled unknowns.
+- The report does not invent traffic, sales, rankings, conversions, or business outcomes.
+- A single actionable redesigned hero/homepage concept is shown.
+- A clear route returns the visitor to WP Edition for improvement consultation.
+- The tool identifies itself as a preliminary diagnostic, not a security audit or guarantee of results.
+
+## Current status
+
+- Front-end consent and URL-entry prototype exists in `inspector/index.html`.
+- Official homepage promotion, navigation entry, and links to WP Edition are in this PR branch.
+- External site retrieval, AI analysis, report generation, and redesigned-page generation are not implemented yet.
+- Keep this PR in Draft until the user reviews the preview. Do not merge to `main` or publish production changes without approval.
