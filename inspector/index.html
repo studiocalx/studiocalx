@@ -32,7 +32,7 @@
   <p class="sub">点検したいホームページのURLを入力してください。</p>
   <form id="inspector-form" novalidate>
    <label class="field-label" for="site-url">ホームページのURL</label>
-   <div class="url-wrap"><span class="url-prefix">https://</span><input id="site-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="example.com" required aria-describedby="url-hint"></div>
+   <div class="url-wrap"><input id="site-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com" required aria-describedby="url-hint"></div>
    <p class="hint" id="url-hint">トップページのURLを入力してください。ログインが必要なページは点検できません。</p>
    <div class="consent">
     <p class="consent-title">点検にあたって、次の内容をご確認ください。</p>
@@ -44,7 +44,7 @@
     </ul>
     <label class="checkline"><input id="consent" type="checkbox" required><span>対象サイトを確認する権限があり、公開ページの取得・解析に同意します。</span></label>
    </div>
-   <div class="action"><button class="button" id="start" type="submit" disabled>点検の準備をする <span aria-hidden="true">↗</span></button><span class="small-note">所要時間の目安は、実装後に表示します。</span></div>
+   <div class="action"><button class="button" id="start" type="submit" disabled>点検の準備をする <span aria-hidden="true">↗</span></button><span class="small-note">現在は画面試作段階です。</span></div>
    <div class="notice" id="prototype-notice" role="status" aria-live="polite"></div>
   </form>
  </div>
@@ -88,4 +88,4 @@
 })();
 </script>
 </body>
-</html>
+</html>\n
