@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f6f5ef">
+<title>Website Inspector｜studioCALX</title>
+<meta name="description" content="ホームページの現状を点検し、改善のヒントを見つけるstudioCALX Website Inspector。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f6f5ef;--ink:#20211e;--muted:#77786f;--line:#d9d9d0;--acid:#d9fb54;--white:#fffef9;--orange:#ff6a3d;--olive:#394026;--max:1120px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:Manrope,"Noto Sans JP",sans-serif;font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}button,input{font:inherit}.wrap{width:min(var(--max),calc(100% - 48px));margin:auto}.mono,.eyebrow,.micro{font-family:"DM Mono",monospace;letter-spacing:.09em;text-transform:uppercase;font-size:11px}.top{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center}.top-inner{display:flex;align-items:center;justify-content:space-between}.brand{font-weight:800;letter-spacing:-.055em;font-size:18px;display:flex;align-items:center;gap:10px}.mark{width:28px;height:28px;border-radius:50%;background:var(--acid);display:grid;place-items:center;transform:rotate(-12deg)}.brand small{display:block;font:10px "DM Mono",monospace;letter-spacing:.12em;color:var(--muted);margin-top:-4px}.back{font-size:12px;color:var(--muted)}.back:hover{color:var(--ink)}main{padding:70px 0 110px}.intro{display:grid;grid-template-columns:1fr .75fr;gap:8vw;align-items:end;padding-bottom:50px;border-bottom:1px solid var(--line)}.eyebrow{color:var(--muted);display:flex;gap:10px;align-items:center}.eyebrow:before{content:"";width:22px;height:1px;background:currentColor}.intro h1{font-size:clamp(42px,6.3vw,76px);line-height:1.08;letter-spacing:-.075em;margin:22px 0 18px}.intro h1 span{display:block;color:#77786f;font-size:.56em;letter-spacing:-.045em;margin-top:12px}.intro-copy{color:#62635b;max-width:390px;margin:0 0 8px}.intro-copy strong{color:var(--ink);font-weight:700}.stepbar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:28px 0 42px}.step{border-top:2px solid var(--line);padding-top:10px;color:var(--muted);font-size:12px}.step b{font:11px "DM Mono",monospace;margin-right:8px}.step.active{border-color:var(--ink);color:var(--ink)}.workspace{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;align-items:stretch}.panel{background:var(--white);border:1px solid var(--line);padding:clamp(24px,4vw,42px)}.panel-dark{background:var(--ink);color:var(--paper);border-color:var(--ink)}.panel h2{font-size:25px;letter-spacing:-.055em;line-height:1.3;margin:0 0 8px}.sub{color:var(--muted);font-size:13px;margin:0 0 28px}.panel-dark .sub{color:#bfc0b6}.field-label{display:block;font-size:12px;font-weight:700;margin-bottom:9px}.url-wrap{display:flex;align-items:center;border:1px solid var(--line);background:#fff;padding:0 14px;min-height:56px}.url-wrap:focus-within{outline:2px solid var(--acid);outline-offset:2px}.url-prefix{font:12px "DM Mono",monospace;color:var(--muted)}input[type=url]{width:100%;min-width:0;border:0;outline:0;background:transparent;padding:15px 8px;color:var(--ink);font-size:14px}input::placeholder{color:#a1a197}.hint{font-size:11px;color:var(--muted);margin:8px 0 22px}.consent{border-top:1px solid var(--line);padding-top:20px;margin-top:8px}.consent-title{font-size:12px;font-weight:700;margin:0 0 10px}.terms{padding:0;margin:0 0 18px;list-style:none;display:grid;gap:8px}.terms li{font-size:12px;color:#64655d;display:flex;gap:9px;align-items:flex-start}.terms li:before{content:"—";color:#8d8e83}.checkline{display:flex;align-items:flex-start;gap:11px;padding:14px;background:#f3f2eb;border:1px solid var(--line);font-size:12px;line-height:1.6;cursor:pointer}.checkline input{width:17px;height:17px;accent-color:var(--ink);margin:1px 0 0;flex:none}.action{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:18px}.button{border:0;background:var(--ink);color:white;padding:14px 20px;min-height:50px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:20px;transition:background .2s,transform .2s}.button:hover:not(:disabled){background:#42443b;transform:translateY(-2px)}.button:disabled{opacity:.35;cursor:not-allowed}.small-note{font-size:10px;color:var(--muted)}.panel-dark .small-note{color:#bfc0b6}.scope-list{display:grid;gap:0;margin-top:25px}.scope{display:grid;grid-template-columns:38px 1fr;gap:12px;padding:17px 0;border-top:1px solid #ffffff2a}.scope-num{font:11px "DM Mono",monospace;color:var(--acid);padding-top:3px}.scope h3{font-size:14px;margin:0 0 3px}.scope p{font-size:11px;color:#bfc0b6;margin:0;line-height:1.65}.privacy-note{margin-top:18px;padding:14px 16px;border:1px solid #ffffff2a;color:#c4c5bb;font-size:11px}.notice{display:none;margin-top:18px;padding:14px 16px;border:1px solid #d6a28f;background:#fff5ef;color:#773d2d;font-size:12px}.notice.show{display:block}.bottomline{display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--line);margin-top:58px;padding-top:18px;color:var(--muted);font:10px "DM Mono",monospace;letter-spacing:.06em}
+@media(max-width:760px){.wrap{width:min(100% - 36px,var(--max))}main{padding:48px 0 76px}.intro,.workspace{grid-template-columns:1fr}.intro{gap:14px;padding-bottom:32px}.intro-copy{max-width:560px}.stepbar{margin:22px 0 28px}.panel{padding:25px 22px}.panel-dark{min-height:unset}.bottomline{flex-direction:column;gap:7px}.back{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap top-inner"><a class="brand" href="../"><span class="mark">c.</span><span>studioCALX<small>AI × WEB × IMPACT</small></span></a><a class="back" href="../">← studioCALX</a></div></header>
+<main class="wrap">
+<section class="intro">
+ <div><div class="eyebrow">A clearer view of your website</div><h1>ホームページの、<br>今を知る。<span>studioCALX Website Inspector</span></h1></div>
+ <p class="intro-copy">見た目だけでは分からない、伝わり方や使いやすさまで。公開されているページを確認し、<strong>改善のヒント</strong>を見つけるための無料点検ツールです。</p>
+</section>
+<div class="stepbar" aria-label="診断の流れ"><div class="step active"><b>01</b> URL入力・確認</div><div class="step"><b>02</b> サイト点検</div><div class="step"><b>03</b> 改善レポート</div></div>
+<section class="workspace" aria-label="サイト診断の準備">
+ <div class="panel">
+  <div class="eyebrow">Start with your website</div>
+  <h2>まずは、サイトを拝見します。</h2>
+  <p class="sub">点検したいホームページのURLを入力してください。</p>
+  <form id="inspector-form" novalidate>
+   <label class="field-label" for="site-url">ホームページのURL</label>
+   <div class="url-wrap"><span class="url-prefix">https://</span><input id="site-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="example.com" required aria-describedby="url-hint"></div>
+   <p class="hint" id="url-hint">トップページのURLを入力してください。ログインが必要なページは点検できません。</p>
+   <div class="consent">
+    <p class="consent-title">点検にあたって、次の内容をご確認ください。</p>
+    <ul class="terms">
+     <li>ご自身が管理するサイト、または管理者の許可を得たサイトが対象です。</li>
+     <li>一般に公開されているページの文章・構成・リンク等を取得して確認します。</li>
+     <li>ログインの突破、フォーム送信、サイトの設定変更などは行いません。</li>
+     <li>点検結果は改善の参考情報であり、集客・売上等の成果を保証するものではありません。</li>
+    </ul>
+    <label class="checkline"><input id="consent" type="checkbox" required><span>対象サイトを確認する権限があり、公開ページの取得・解析に同意します。</span></label>
+   </div>
+   <div class="action"><button class="button" id="start" type="submit" disabled>点検の準備をする <span aria-hidden="true">↗</span></button><span class="small-note">所要時間の目安は、実装後に表示します。</span></div>
+   <div class="notice" id="prototype-notice" role="status" aria-live="polite"></div>
+  </form>
+ </div>
+ <aside class="panel panel-dark">
+  <div class="eyebrow">Four points of view</div>
+  <h2>4つの視点から、<br>ホームページを点検。</h2>
+  <p class="sub">点数をつけるだけではなく、良いところと改善の余地を具体的に見つけます。</p>
+  <div class="scope-list">
+   <div class="scope"><span class="scope-num">01</span><div><h3>デザイン・使いやすさ</h3><p>第一印象、読みやすさ、情報の見つけやすさ、スマートフォンでの使い勝手。</p></div></div>
+   <div class="scope"><span class="scope-num">02</span><div><h3>情報設計・コンテンツ</h3><p>事業やサービスの伝わり方、情報の順番、内容の分かりやすさ。</p></div></div>
+   <div class="scope"><span class="scope-num">03</span><div><h3>集客・マーケティング</h3><p>誰に何を伝えるか、選ばれる理由、次の行動につながるメッセージ。</p></div></div>
+   <div class="scope"><span class="scope-num">04</span><div><h3>問い合わせ・行動導線</h3><p>相談方法の分かりやすさ、CTA、問い合わせまでの不安や障壁。</p></div></div>
+  </div>
+  <div class="privacy-note">点検対象は公開情報に限ります。アクセス解析、売上、問い合わせ件数など、外部から確認できない情報は推測で評価しません。</div>
+ </aside>
+</section>
+<div class="bottomline"><span>STUDIOCALX / WEBSITE INSPECTOR</span><span>AI × WEB × IMPACT / OSAKA & EVERYWHERE</span></div>
+</main>
+<script>
+(() => {
+ const form=document.getElementById('inspector-form');
+ const url=document.getElementById('site-url');
+ const consent=document.getElementById('consent');
+ const start=document.getElementById('start');
+ const notice=document.getElementById('prototype-notice');
+ const sync=()=>{start.disabled=!(consent.checked && url.value.trim());};
+ consent.addEventListener('change',sync);
+ url.addEventListener('input',sync);
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  notice.classList.remove('show');
+  let parsed;
+  try{parsed=new URL(url.value.includes('://')?url.value:'https://'+url.value);}
+  catch{notice.textContent='URLの形式をご確認ください。例：https://example.com';notice.classList.add('show');return;}
+  if(!['http:','https:'].includes(parsed.protocol)||!parsed.hostname.includes('.')){
+   notice.textContent='有効なホームページのURLを入力してください。';notice.classList.add('show');return;
+  }
+  notice.textContent='画面の試作段階です。URL入力と承諾の確認まで実装しています。現在、実際のサイト取得・AI診断機能はまだ接続していません。実サイトの診断結果を表示することはありません。';
+  notice.classList.add('show');
+ });
+})();
+</script>
+</body>
+</html>
