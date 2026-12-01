@@ -251,10 +251,6 @@ function makePageExtractor(pageUrl, robotsHeader) {
       },
     })
     .on("title", {
-      element(element) {
-        activeHeading = null;
-        element.onEndTag(() => {});
-      },
       text(chunk) {
         page.title = (page.title + chunk.text).slice(0, 300);
       },
@@ -463,12 +459,12 @@ function buildChecks(pages, rootUrl, allLinks) {
   const serviceLink = valueForRoute(allLinks, ROUTES.services);
   const guideLink = valueForRoute(allLinks, ROUTES.guide);
   const priceLink = valueForRoute(allLinks, ROUTES.price);
-  checks.push(record("business-identity-route", information, identityLink ? "confirmed" : "needs-review", home.url, "a[href]", identityLink ? { href: identityLink.url.href, text: identityLink.text } : null));
-  checks.push(record("service-details-route", information, serviceLink ? "confirmed" : "needs-review", home.url, "a[href]", serviceLink ? { href: serviceLink.url.href, text: serviceLink.text } : null));
-  checks.push(record("faq-guide-route", information, guideLink ? "confirmed" : "needs-review", home.url, "a[href]", guideLink ? { href: guideLink.url.href, text: guideLink.text } : null));
-  checks.push(record("price-route", information, priceLink ? "confirmed" : "unverified", home.url, "a[href]", priceLink ? { href: priceLink.url.href, text: priceLink.text } : null, priceLink ? null : "料金公開が事業に適しているか、公開HTMLだけでは判断できないため除外しました。"));
+  checks.push(record("business-identity-route", information, identityLink ? "confirmed" : "needs-review", identityLink?.page || home.url, "a[href]", identityLink ? { href: identityLink.url.href, text: identityLink.text } : null));
+  checks.push(record("service-details-route", information, serviceLink ? "confirmed" : "needs-review", serviceLink?.page || home.url, "a[href]", serviceLink ? { href: serviceLink.url.href, text: serviceLink.text } : null));
+  checks.push(record("faq-guide-route", information, guideLink ? "confirmed" : "needs-review", guideLink?.page || home.url, "a[href]", guideLink ? { href: guideLink.url.href, text: guideLink.text } : null));
+  checks.push(record("price-route", information, priceLink ? "confirmed" : "unverified", priceLink?.page || home.url, "a[href]", priceLink ? { href: priceLink.url.href, text: priceLink.text } : null, priceLink ? null : "料金公開が事業に適しているか、公開HTMLだけでは判断できないため除外しました。"));
   const keyRoutes = [identityLink, serviceLink, guideLink, priceLink].filter(Boolean);
-  checks.push(record("key-page-reachability", information, keyRoutes.length ? "confirmed" : "needs-review", home.url, "same-origin navigation links", keyRoutes.map((link) => link.url.href)));
+  checks.push(record("key-page-reachability", information, keyRoutes.length ? "confirmed" : "needs-review", keyRoutes[0]?.page || home.url, "same-origin navigation links", keyRoutes.map((link) => link.url.href)));
 
   const descriptionOk = Boolean(home.description);
   const canonical = safeCanonical(home.canonical);
@@ -482,17 +478,18 @@ function buildChecks(pages, rootUrl, allLinks) {
   const contact = valueForRoute(allLinks, ROUTES.contact);
   const directContact = pages.flatMap((page) => page.links.map((link) => ({ ...link, page: page.url })))
     .find((link) => /^(?:mailto:|tel:)/i.test(link.href)) || null;
-  const formFound = pages.some((page) => page.forms > 0);
-  const directMethod = directContact || (formFound ? { href: null, text: "公開ページにフォーム要素を確認", page: home.url } : null);
+  const formPage = pages.find((page) => page.forms > 0) || null;
+  const formFound = Boolean(formPage);
+  const directMethod = directContact || (formFound ? { href: null, text: "公開ページにフォーム要素を確認", page: formPage.url } : null);
   const actionLink = allLinks.find((link) => isActionText(link.text));
   const rootOrigin = new URL(home.url).origin;
   const contactPath = contactWithinTwoClicks(pages, rootOrigin);
   const reassurance = valueForRoute(allLinks, ROUTES.reassurance);
-  checks.push(record("contact-route", inquiry, contact || directContact ? "confirmed" : "needs-review", home.url, "a[href]", contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.href, text: directContact.text } : null));
+  checks.push(record("contact-route", inquiry, contact || directContact ? "confirmed" : "needs-review", contact?.page || directContact?.page || home.url, "a[href]", contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.href, text: directContact.text } : null));
   checks.push(record("direct-contact-method", inquiry, directMethod ? "confirmed" : "needs-review", directMethod?.page || home.url, "a[href^=mailto:] / a[href^=tel:] / form", directMethod ? { href: directMethod.href || null, text: directMethod.text || null, forms: formFound } : { forms: 0 }));
-  checks.push(record("action-wording", inquiry, actionLink ? "confirmed" : "needs-review", home.url, "a", actionLink ? { href: actionLink.url.href, text: actionLink.text } : allLinks.slice(0, 8).map((link) => link.text)));
+  checks.push(record("action-wording", inquiry, actionLink ? "confirmed" : "needs-review", actionLink?.page || home.url, "a", actionLink ? { href: actionLink.url.href, text: actionLink.text } : allLinks.slice(0, 8).map((link) => link.text)));
   checks.push(record("contact-reachability", inquiry, contactPath ? "confirmed" : "needs-review", home.url, "same-origin links / mailto / tel", contactPath ? { href: contactPath.href, text: contactPath.text, clicks: contactPath.depth } : null));
-  checks.push(record("reassurance-route", inquiry, reassurance ? "confirmed" : "needs-review", home.url, "a[href]", reassurance ? { href: reassurance.url.href, text: reassurance.text } : null));
+  checks.push(record("reassurance-route", inquiry, reassurance ? "confirmed" : "needs-review", reassurance?.page || home.url, "a[href]", reassurance ? { href: reassurance.url.href, text: reassurance.text } : null));
 
   return checks;
 }
@@ -505,7 +502,7 @@ function pageLinks(pages, rootOrigin) {
       const key = link.url.href;
       if (seen.has(key)) continue;
       seen.add(key);
-      links.push(link);
+      links.push({ ...link, page: page.url });
     }
   }
   return links;
