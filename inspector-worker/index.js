@@ -422,6 +422,9 @@ function contactWithinTwoClicks(pages, rootOrigin) {
     seen.add(current.url);
     const page = byUrl.get(current.url);
     if (!page) continue;
+    if (page.forms > 0) {
+      return { href: page.url, text: "公開ページにフォーム要素を確認", depth: current.depth };
+    }
 
     for (const link of page.links) {
       if (/^(?:mailto:|tel:)/i.test(link.href)) {
@@ -491,7 +494,7 @@ function buildChecks(pages, rootUrl, allLinks) {
   const rootOrigin = new URL(home.url).origin;
   const contactPath = contactWithinTwoClicks(pages, rootOrigin);
   const reassurance = valueForRoute(allLinks, ROUTES.reassurance);
-  checks.push(record("contact-route", inquiry, contact || directContact ? "confirmed" : "needs-review", contact?.page || directContact?.page || home.url, "a[href]", contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.href, text: directContact.text } : null));
+  checks.push(record("contact-route", inquiry, contact || directContact || formFound ? "confirmed" : "needs-review", contact?.page || directContact?.page || formPage?.url || home.url, "a[href] / form", contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.href, text: directContact.text } : formPage ? { page: formPage.url, text: "公開ページにフォーム要素を確認" } : null));
   checks.push(record("direct-contact-method", inquiry, directMethod ? "confirmed" : "needs-review", directMethod?.page || home.url, "a[href^=mailto:] / a[href^=tel:] / form", directMethod ? { href: directMethod.href || null, text: directMethod.text || null, forms: formFound } : { forms: 0 }));
   checks.push(record("action-wording", inquiry, actionLink ? "confirmed" : "needs-review", actionLink?.page || home.url, "a", actionLink ? { href: actionLink.url.href, text: actionLink.text } : allLinks.slice(0, 8).map((link) => link.text)));
   checks.push(record("contact-reachability", inquiry, contactPath ? "confirmed" : "needs-review", home.url, "same-origin links / mailto / tel", contactPath ? { href: contactPath.href, text: contactPath.text, clicks: contactPath.depth } : null));
