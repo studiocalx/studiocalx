@@ -49,6 +49,10 @@ export async function onRequestPost({ request, env }) {
     }, 503);
   }
 
+  if (!env.INSPECTOR_SERVICE_TOKEN) {
+    return json({ error: "service-not-configured" }, 503);
+  }
+
   if (!env.INSPECTOR_WORKER || typeof env.INSPECTOR_WORKER.fetch !== "function") {
     return json({ error: "service-not-configured" }, 503);
   }
@@ -69,6 +73,7 @@ export async function onRequestPost({ request, env }) {
   const headers = new Headers({
     "content-type": "application/json",
     "cache-control": "no-store",
+    "x-inspector-service-token": env.INSPECTOR_SERVICE_TOKEN,
   });
   const upstream = new Request("https://inspector-service.internal/scan", {
     method: "POST",
