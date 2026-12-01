@@ -147,7 +147,10 @@
   heading.append(make('h2','',data.score.scoreAvailable?'公開ページの簡易点検':'総合点は算出できません'));
   heading.append(make('p','sub',data.inspectedPages.length+'ページを確認しました。'));
   head.append(heading);
-  head.append(make('div','report-score',''+(data.score.scoreAvailable?data.score.score:'—')+'<small> / 100</small>'));
+  const total=make('div','report-score','');
+  total.append(document.createTextNode(data.score.scoreAvailable?''+data.score.score:'—'));
+  total.append(make('small','',' / 100'));
+  head.append(total);
   reportBox.append(head);
   data.score.domains.forEach(domain=>{
    const section=make('section','report-domain');
