@@ -33,6 +33,34 @@ function json(data, status = 200, extraHeaders = {}) {
   });
 }
 
+async function readRequestText(request, limit) {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+}
+
 function responseHeaders(origin) {
   const headers = {};
   if (origin === ALLOWED_ORIGIN) {
@@ -126,9 +154,8 @@ async function fetchPublicHtml(initialUrl, trustedHostname) {
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-    let response;
     try {
-      response = await fetch(current.href, {
+      const response = await fetch(current.href, {
         method: "GET",
         redirect: "manual",
         signal: controller.signal,
@@ -138,39 +165,41 @@ async function fetchPublicHtml(initialUrl, trustedHostname) {
           "user-agent": "studioCALX-Inspector/0.1 (+https://studiocalx.pages.dev/inspector-guide.html)",
         },
       });
+
+      if (REDIRECT_CODES.has(response.status)) {
+        const location = response.headers.get("location");
+        await response.body?.cancel();
+        if (!location || hop === MAX_REDIRECTS) throw new Error("redirect-limit");
+        const next = safeRedirectUrl(location, current, trustedHostname);
+        if (!next) throw new Error("redirect-blocked");
+        current = next;
+        continue;
+      }
+
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new Error("unavailable");
+      }
+      const type = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      if (!HTML_TYPES.has(type)) {
+        await response.body?.cancel();
+        throw new Error("not-html");
+      }
+      const bytes = await readLimited(response);
+      const html = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+      return {
+        url: current,
+        html,
+        robotsHeader: response.headers.get("x-robots-tag") || "",
+        status: response.status,
+      };
     } catch (error) {
-      clearTimeout(timeout);
+      const knownErrors = new Set(["page-too-large", "unavailable", "not-html", "redirect-limit", "redirect-blocked"]);
+      if (knownErrors.has(error?.message)) throw error;
       throw new Error(error?.name === "AbortError" ? "timeout" : "unreachable");
+    } finally {
+      clearTimeout(timeout);
     }
-    clearTimeout(timeout);
-
-    if (REDIRECT_CODES.has(response.status)) {
-      const location = response.headers.get("location");
-      await response.body?.cancel();
-      if (!location || hop === MAX_REDIRECTS) throw new Error("redirect-limit");
-      const next = safeRedirectUrl(location, current, trustedHostname);
-      if (!next) throw new Error("redirect-blocked");
-      current = next;
-      continue;
-    }
-
-    if (!response.ok) {
-      await response.body?.cancel();
-      throw new Error("unavailable");
-    }
-    const type = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-    if (!HTML_TYPES.has(type)) {
-      await response.body?.cancel();
-      throw new Error("not-html");
-    }
-    const bytes = await readLimited(response);
-    const html = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-    return {
-      url: current,
-      html,
-      robotsHeader: response.headers.get("x-robots-tag") || "",
-      status: response.status,
-    };
   }
   throw new Error("redirect-limit");
 }
@@ -490,10 +519,14 @@ async function inspectSite(inputUrl) {
   const queue = discoverableLinks(pages[0], rootOrigin)
     .filter((link) => relevance(link) > 0)
     .sort((a, b) => relevance(b) - relevance(a));
+  const attempted = new Set([first.url.href]);
+  let pageAttempts = 1;
 
-  while (queue.length && pages.length < MAX_PAGE_COUNT) {
+  while (queue.length && pageAttempts < MAX_PAGE_COUNT) {
     const next = queue.shift();
-    if (seen.has(next.url.href)) continue;
+    if (attempted.has(next.url.href)) continue;
+    attempted.add(next.url.href);
+    pageAttempts += 1;
     try {
       const result = await fetchPublicHtml(next.url, trustedHostname);
       if (result.url.origin !== rootOrigin) continue;
@@ -550,10 +583,8 @@ export default {
 
     let body;
     try {
-      const raw = await request.text();
-      if (new TextEncoder().encode(raw).byteLength > MAX_REQUEST_BYTES) {
-        return json({ error: "request-too-large" }, 413, headers);
-      }
+      const raw = await readRequestText(request, MAX_REQUEST_BYTES);
+      if (raw === null) return json({ error: "request-too-large" }, 413, headers);
       body = JSON.parse(raw);
     } catch {
       return json({ error: "invalid-request" }, 400, headers);
