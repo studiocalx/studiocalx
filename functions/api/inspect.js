@@ -1,0 +1,66 @@
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
+export async function onRequestPost({ request, env }) {
+  if (request.headers.get("origin") && request.headers.get("origin") !== "https://studiocalx.pages.dev") {
+    return json({ error: "origin-not-allowed" }, 403);
+  }
+
+  if (env.INSPECTOR_ENABLED !== "true") {
+    return json({
+      error: "not-ready",
+      message: "Inspectorは現在準備中です。診断機能の公開までお待ちください。",
+    }, 503);
+  }
+
+  if (!env.INSPECTOR_WORKER || typeof env.INSPECTOR_WORKER.fetch !== "function") {
+    return json({ error: "service-not-configured" }, 503);
+  }
+
+  let body;
+  try {
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > 4096) {
+      return json({ error: "request-too-large" }, 413);
+    }
+    body = JSON.parse(raw);
+  } catch {
+    return json({ error: "invalid-request" }, 400);
+  }
+
+  if (body?.authorized !== true || body?.consentPublicPages !== true || typeof body.url !== "string") {
+    return json({ error: "consent-required" }, 400);
+  }
+
+  const headers = new Headers({
+    "content-type": "application/json",
+    "cache-control": "no-store",
+  });
+  const requestUrl = new URL(request.url);
+  const upstream = new Request("https://inspector-service.internal/scan", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      url: body.url,
+      authorized: true,
+      consentPublicPages: true,
+    }),
+  });
+
+  try {
+    return await env.INSPECTOR_WORKER.fetch(upstream);
+  } catch {
+    return json({
+      error: "service-unavailable",
+      message: "点検サービスに接続できませんでした。時間をおいて再度お試しください。",
+    }, 503);
+  }
+}
