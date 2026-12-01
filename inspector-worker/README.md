@@ -11,9 +11,10 @@ Before deployment:
 1. Inspect the existing Pages project and its current build configuration. Do not add a Wrangler config until the existing deployment source of truth is known.
 2. Configure the Worker with the `global_fetch_strictly_public` compatibility flag. It must have no private origin or route that could be reached through its own hostname. Cloudflare documents that this makes global fetch behave as public-Internet traffic; its Worker guidance identifies standalone Workers without an origin as SSRF-safe. Verify the actual account/project behavior before enabling.
 3. Keep the Worker reachable only by the Pages Service Binding. A browser-supplied `Origin` check is not authentication.
-4. Add an edge rate limit for `POST /api/inspect` before setting `INSPECTOR_ENABLED=true`.
-5. Confirm the Pages binding and the `INSPECTOR_ENABLED` environment flag in a preview first. This flag must remain unset/false until retrieval safeguards, score calibration, privacy copy, and PC/mobile review are complete.
-6. Do not enable paid services or billing upgrades without the user's prior approval.
+4. Set one high-entropy service token as a Cloudflare secret on both sides: Pages `INSPECTOR_SERVICE_TOKEN`, Worker `PAGES_SERVICE_TOKEN`. Never commit or paste its value into GitHub, chat, or ordinary project notes.
+5. Add an edge rate limit for `POST /api/inspect` before setting `INSPECTOR_ENABLED=true`.
+6. Confirm the Pages binding and the `INSPECTOR_ENABLED` environment flag in a preview first. This flag must remain unset/false until retrieval safeguards, score calibration, privacy copy, and PC/mobile review are complete.
+7. Do not enable paid services or billing upgrades without the user's prior approval.
 
 ## Retrieval and data handling
 
