@@ -21,6 +21,15 @@ const ROUTES = {
   generic: /こちら|詳しく|詳細|click here|read more|more/i,
 };
 
+function constantTimeEqual(left, right) {
+  if (typeof left !== "string" || typeof right !== "string" || left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -583,9 +592,13 @@ async function inspectSite(inputUrl) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const origin = request.headers.get("origin") || "";
     const headers = responseHeaders(origin);
+    const presentedToken = request.headers.get("x-inspector-service-token") || "";
+    if (!env.PAGES_SERVICE_TOKEN || !constantTimeEqual(presentedToken, env.PAGES_SERVICE_TOKEN)) {
+      return json({ error: "unauthorized-service-call" }, 403);
+    }
 
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (request.method !== "POST") return json({ error: "method-not-allowed" }, 405, headers);
