@@ -218,6 +218,8 @@ function makePageExtractor(pageUrl, robotsHeader) {
     ogDescription: "",
     headings: [],
     images: [],
+    imageCount: 0,
+    imagesMissingAlt: 0,
     links: [],
     forms: 0,
     text: "",
@@ -277,9 +279,12 @@ function makePageExtractor(pageUrl, robotsHeader) {
     .on("h2", headingHandler)
     .on("img", {
       element(element) {
+        const hasAlt = element.hasAttribute("alt");
+        page.imageCount += 1;
+        if (!hasAlt) page.imagesMissingAlt += 1;
         if (page.images.length < 250) {
           page.images.push({
-            hasAlt: element.hasAttribute("alt"),
+            hasAlt,
             alt: (element.getAttribute("alt") || "").slice(0, 300),
           });
         }
@@ -450,11 +455,10 @@ function buildChecks(pages, rootUrl, allLinks) {
   checks.push(record("page-title", design, home.title ? "confirmed" : "needs-review", home.url, "title", home.title || null));
   const h1 = home.headings.filter((heading) => heading.level === "h1" && heading.text);
   checks.push(record("main-heading", design, h1.length ? "confirmed" : "needs-review", home.url, "h1", h1.map((item) => item.text)));
-  if (!home.images.length) {
+  if (!home.imageCount) {
     checks.push(record("image-alt-attributes", design, "not-applicable", home.url, "img[alt]", "ページ内に画像要素がありません。", "対象ページに画像要素がありません。"));
   } else {
-    const missingAlt = home.images.filter((image) => !image.hasAlt).length;
-    checks.push(record("image-alt-attributes", design, missingAlt ? "needs-review" : "confirmed", home.url, "img[alt]", { images: home.images.length, missingAlt }));
+    checks.push(record("image-alt-attributes", design, home.imagesMissingAlt ? "needs-review" : "confirmed", home.url, "img[alt]", { images: home.imageCount, missingAlt: home.imagesMissingAlt }));
   }
 
   const identityLink = valueForRoute(allLinks, ROUTES.identity);
