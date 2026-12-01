@@ -1,3 +1,31 @@
+async function readLimitedText(request, limit) {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+}
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -27,10 +55,8 @@ export async function onRequestPost({ request, env }) {
 
   let body;
   try {
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > 4096) {
-      return json({ error: "request-too-large" }, 413);
-    }
+    const raw = await readLimitedText(request, 4096);
+    if (raw === null) return json({ error: "request-too-large" }, 413);
     body = JSON.parse(raw);
   } catch {
     return json({ error: "invalid-request" }, 400);
@@ -44,7 +70,6 @@ export async function onRequestPost({ request, env }) {
     "content-type": "application/json",
     "cache-control": "no-store",
   });
-  const requestUrl = new URL(request.url);
   const upstream = new Request("https://inspector-service.internal/scan", {
     method: "POST",
     headers,
