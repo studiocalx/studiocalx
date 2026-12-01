@@ -27,4 +27,4 @@ Before deployment:
 
 ## Known work still required
 
-The code is not connected to the UI or deployed. The retrieval checks, HTTP error behavior, SSRF boundary, route discovery, rate limiting, privacy policy, scoring calibration, and responsive report view require review before public use. No automated tests have been run.
+The Pages UI now calls a gated Pages Function, and the Worker source is ready to be bound to it. The Cloudflare Service Binding and enable flag have not been configured; the scan is not deployed or publicly usable. Retrieval checks, HTTP error behavior, SSRF boundary, route discovery, rate limiting, privacy policy, scoring calibration, and responsive report view require review before public use. No automated tests have been run.
