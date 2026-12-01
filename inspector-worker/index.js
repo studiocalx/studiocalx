@@ -230,7 +230,7 @@ function makePageExtractor(pageUrl, robotsHeader) {
         level: element.tagName.toLowerCase(),
         text: "",
       };
-      page.headings.push(activeHeading);
+      if (page.headings.length < 200) page.headings.push(activeHeading);
       element.onEndTag(() => {
         activeHeading = null;
       });
@@ -277,19 +277,21 @@ function makePageExtractor(pageUrl, robotsHeader) {
     .on("h2", headingHandler)
     .on("img", {
       element(element) {
-        page.images.push({
-          hasAlt: element.hasAttribute("alt"),
-          alt: (element.getAttribute("alt") || "").slice(0, 300),
-        });
+        if (page.images.length < 250) {
+          page.images.push({
+            hasAlt: element.hasAttribute("alt"),
+            alt: (element.getAttribute("alt") || "").slice(0, 300),
+          });
+        }
       },
     })
     .on("a", {
       element(element) {
-        const anchor = {
-          href: element.getAttribute("href") || "",
+        const anchor = page.links.length < 500 ? {
+          href: (element.getAttribute("href") || "").slice(0, 2048),
           text: "",
-        };
-        page.links.push(anchor);
+        } : null;
+        if (anchor) page.links.push(anchor);
         activeAnchor = anchor;
         element.onEndTag(() => {
           if (activeAnchor === anchor) activeAnchor = null;
