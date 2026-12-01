@@ -84,3 +84,14 @@ Do not use the asynchronous `/crawl` endpoint for the initial MVP: its result re
 - Official homepage promotion, navigation entry, and links to WP Edition are in this PR branch.
 - External site retrieval, AI analysis, report generation, and redesigned-page generation are not implemented yet.
 - Keep this PR in Draft until the user reviews the preview. Do not merge to `main` or publish production changes without approval.
+
+
+## Provisional score and result presentation
+
+Follow `SCORING_MODEL.md` as the source of truth for score calculation. Keep the score engine deterministic and separate from any AI-generated interpretation. The result must show the four equal-weight subtotals, applicable-check counts, item-level evidence, excluded checks and why they were excluded. If evidence is insufficient for any domain, show the report without an overall score.
+
+The UI must describe the number as a provisional summary of verifiable public-page checks. Do not use it to imply business quality, SEO rank, traffic, leads, sales, conversions, accessibility compliance, security, or legal compliance. A score must not be exposed in the live tool until calibration and retrieval-safety gates pass.
+
+## Optional aggregate statistics
+
+URL collection or publication of Inspector usage statistics is a separate opt-in, unchecked by default, and must not be required to receive a report. Explain the purpose and fields before consent. Prefer collecting only coarse, non-identifying categories needed for the specific statistic. Do not retain raw URLs, page text, or report findings for editorial statistics. Suppress publication for small groups; label results as submitted Inspector sites rather than representative of all small businesses. Implement deletion/retention rules and verify them before enabling collection.
