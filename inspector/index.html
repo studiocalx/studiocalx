@@ -169,7 +169,7 @@
     const detail=make('details','');
     detail.append(make('summary','','確認した根拠'));
     const value=check.evidence&&check.evidence.value!==undefined?check.evidence.value:null;
-    const observed=typeof value==='string'?value:JSON.stringify(value);
+    const observed=value===null||value===undefined?'':(typeof value==='string'?value:JSON.stringify(value));
     detail.append(make('p','',observed||'該当する情報は見つかりませんでした。'));
     if(check.reason)detail.append(make('p','',check.reason));
     if(check.evidence&&check.evidence.page){
@@ -182,6 +182,11 @@
    reportBox.append(section);
   });
   reportBox.append(make('p','report-note','点数は確認できた公開HTML項目の試作集計です。売上、アクセス数、検索順位、問い合わせ成果、画面の実際の使いやすさを示すものではありません。'));
+  const actions=make('div','guide-cta-row','');
+  const consult=make('a','button button-dark','結果をもとに相談する ↗');
+  consult.href='https://studiocalx.wordpress.com/contact/';
+  actions.append(consult);
+  reportBox.append(actions);
   reportBox.hidden=false;
  };
  const sync=()=>{start.disabled=!(consent.checked && url.value.trim());};
