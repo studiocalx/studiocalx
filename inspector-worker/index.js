@@ -354,6 +354,18 @@ function normalizePageLink(rawHref, currentUrl, rootOrigin) {
   return url;
 }
 
+function safeCanonical(raw) {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return null;
+    url.hash = "";
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
 function discoverableLinks(page, rootOrigin) {
   return page.links.map((link) => {
     const url = normalizePageLink(link.href, page.url, rootOrigin);
@@ -459,10 +471,10 @@ function buildChecks(pages, rootUrl, allLinks) {
   checks.push(record("key-page-reachability", information, keyRoutes.length ? "confirmed" : "needs-review", home.url, "same-origin navigation links", keyRoutes.map((link) => link.url.href)));
 
   const descriptionOk = Boolean(home.description);
-  const canonical = normalizePageLink(home.canonical, home.url, new URL(home.url).origin);
+  const canonical = safeCanonical(home.canonical);
   const indexBlocked = /\bnoindex\b/i.test(home.robots);
   checks.push(record("search-description", acquisition, descriptionOk ? "confirmed" : "needs-review", home.url, 'meta[name="description"]', home.description || null));
-  checks.push(record("canonical-declaration", acquisition, canonical ? "confirmed" : "needs-review", home.url, 'link[rel~="canonical"]', canonical ? canonical.href : home.canonical || null));
+  checks.push(record("canonical-declaration", acquisition, canonical ? "confirmed" : "needs-review", home.url, 'link[rel~="canonical"]', canonical || home.canonical || null));
   checks.push(record("indexing-directive", acquisition, indexBlocked ? "needs-review" : "confirmed", home.url, 'meta[name="robots"], meta[name="googlebot"], X-Robots-Tag', home.robots || "no explicit noindex directive observed"));
   checks.push(record("social-sharing-title", acquisition, home.ogTitle ? "confirmed" : "needs-review", home.url, 'meta[property="og:title"]', home.ogTitle || null));
   checks.push(record("social-sharing-description", acquisition, home.ogDescription ? "confirmed" : "needs-review", home.url, 'meta[property="og:description"]', home.ogDescription || null));
