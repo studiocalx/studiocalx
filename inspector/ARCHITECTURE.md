@@ -95,3 +95,12 @@ The UI must describe the number as a provisional summary of verifiable public-pa
 ## Optional aggregate statistics
 
 URL collection or publication of Inspector usage statistics is a separate opt-in, unchecked by default, and must not be required to receive a report. Explain the purpose and fields before consent. Prefer collecting only coarse, non-identifying categories needed for the specific statistic. Do not retain raw URLs, page text, or report findings for editorial statistics. Suppress publication for small groups; label results as submitted Inspector sites rather than representative of all small businesses. Implement deletion/retention rules and verify them before enabling collection.
+
+
+## Current safe scan boundary
+
+The first code slice uses a Pages Function at `/api/inspect` and a separate Worker through the `INSPECTOR_WORKER` Service Binding. The Pages Function requires `INSPECTOR_ENABLED=true`; leave it unset/false until every release gate passes. The Worker must not have a public `workers.dev` route or an origin behind it.
+
+For the standalone Worker, configure Cloudflare's `global_fetch_strictly_public` compatibility flag. The Worker accepts only validated HTTP(S) URLs, follows at most three same-host redirects manually, fetches no more than five HTML pages sequentially, and caps each response at 512 KiB and nine seconds. It sends no cookies or credentials, submits no forms, stores no submitted URL/HTML/report, and makes no AI or paid-API request.
+
+Before enabling the endpoint, inspect the Pages project's current deployment configuration, configure the Service Binding, apply an edge rate limit to `POST /api/inspect`, and verify that the public-only fetch behavior applies to the deployed standalone Worker. Keep score display disabled until the calibration gate in `SCORING_MODEL.md` passes.
