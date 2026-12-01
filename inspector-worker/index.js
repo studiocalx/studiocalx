@@ -195,6 +195,21 @@ function makePageExtractor(pageUrl, robotsHeader) {
   };
   let activeHeading = null;
   let activeAnchor = null;
+  const headingHandler = {
+    element(element) {
+      activeHeading = {
+        level: element.tagName.toLowerCase(),
+        text: "",
+      };
+      page.headings.push(activeHeading);
+      element.onEndTag(() => {
+        activeHeading = null;
+      });
+    },
+    text(chunk) {
+      append(activeHeading, chunk.text, 500);
+    },
+  };
 
   const append = (target, value, max = 500) => {
     if (target) target.text = (target.text + value).slice(0, max);
@@ -233,21 +248,8 @@ function makePageExtractor(pageUrl, robotsHeader) {
         if (rel.includes("canonical")) page.canonical = element.getAttribute("href") || "";
       },
     })
-    .on("h1, h2", {
-      element(element) {
-        activeHeading = {
-          level: element.tagName.toLowerCase(),
-          text: "",
-        };
-        page.headings.push(activeHeading);
-        element.onEndTag(() => {
-          activeHeading = null;
-        });
-      },
-      text(chunk) {
-        append(activeHeading, chunk.text, 500);
-      },
-    })
+    .on("h1", headingHandler)
+    .on("h2", headingHandler)
     .on("img", {
       element(element) {
         page.images.push({
@@ -364,6 +366,37 @@ function isActionText(text) {
   return Boolean(trimmed && ROUTES.action.test(trimmed) && !ROUTES.generic.test(trimmed));
 }
 
+function contactWithinTwoClicks(pages, rootOrigin) {
+  const root = pages[0];
+  const byUrl = new Map(pages.map((page) => [page.url, page]));
+  const queue = [{ url: root.url, depth: 0 }];
+  const seen = new Set();
+
+  while (queue.length) {
+    const current = queue.shift();
+    if (seen.has(current.url) || current.depth > 2) continue;
+    seen.add(current.url);
+    const page = byUrl.get(current.url);
+    if (!page) continue;
+
+    for (const link of page.links) {
+      if (/^(?:mailto:|tel:)/i.test(link.href)) {
+        return { href: link.href, text: link.text, depth: current.depth };
+      }
+      const target = normalizePageLink(link.href, page.url, rootOrigin);
+      if (!target) continue;
+      const routeText = link.text + " " + target.pathname;
+      if (ROUTES.contact.test(routeText) && current.depth < 2) {
+        return { href: target.href, text: link.text, depth: current.depth + 1 };
+      }
+      if (current.depth < 2 && byUrl.has(target.href) && !seen.has(target.href)) {
+        queue.push({ url: target.href, depth: current.depth + 1 });
+      }
+    }
+  }
+  return null;
+}
+
 function buildChecks(pages, rootUrl, allLinks) {
   const home = pages[0];
   const design = "design-usability";
@@ -406,16 +439,18 @@ function buildChecks(pages, rootUrl, allLinks) {
   checks.push(record("social-sharing-description", acquisition, home.ogDescription ? "confirmed" : "needs-review", home.url, 'meta[property="og:description"]', home.ogDescription || null));
 
   const contact = valueForRoute(allLinks, ROUTES.contact);
-  const directContact = allLinks.find((link) => /^(?:mailto:|tel:)/i.test(link.rawHref)) || null;
+  const directContact = pages.flatMap((page) => page.links.map((link) => ({ ...link, page: page.url })))
+    .find((link) => /^(?:mailto:|tel:)/i.test(link.href)) || null;
   const formFound = pages.some((page) => page.forms > 0);
-  const directMethod = directContact || (formFound ? { url: new URL(home.url), text: "公開ページにフォーム要素を確認" } : null);
+  const directMethod = directContact || (formFound ? { href: null, text: "公開ページにフォーム要素を確認", page: home.url } : null);
   const actionLink = allLinks.find((link) => isActionText(link.text));
-  const contactReachable = Boolean(contact || directContact);
+  const rootOrigin = new URL(home.url).origin;
+  const contactPath = contactWithinTwoClicks(pages, rootOrigin);
   const reassurance = valueForRoute(allLinks, ROUTES.reassurance);
-  checks.push(record("contact-route", inquiry, contactReachable ? "confirmed" : "needs-review", home.url, "a[href]", contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.rawHref, text: directContact.text } : null));
-  checks.push(record("direct-contact-method", inquiry, directMethod ? "confirmed" : "needs-review", home.url, "a[href^=mailto:] / a[href^=tel:] / form", directMethod ? { href: directMethod.rawHref || null, text: directMethod.text || null, forms: formFound } : { forms: 0 }));
+  checks.push(record("contact-route", inquiry, contact || directContact ? "confirmed" : "needs-review", home.url, "a[href]", contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.href, text: directContact.text } : null));
+  checks.push(record("direct-contact-method", inquiry, directMethod ? "confirmed" : "needs-review", directMethod?.page || home.url, "a[href^=mailto:] / a[href^=tel:] / form", directMethod ? { href: directMethod.href || null, text: directMethod.text || null, forms: formFound } : { forms: 0 }));
   checks.push(record("action-wording", inquiry, actionLink ? "confirmed" : "needs-review", home.url, "a", actionLink ? { href: actionLink.url.href, text: actionLink.text } : allLinks.slice(0, 8).map((link) => link.text)));
-  checks.push(record("contact-reachability", inquiry, contactReachable ? "confirmed" : "needs-review", home.url, "same-origin links / mailto / tel", contactReachable ? { href: contact?.url.href || directContact?.rawHref, maxClicks: 2 } : null));
+  checks.push(record("contact-reachability", inquiry, contactPath ? "confirmed" : "needs-review", home.url, "same-origin links / mailto / tel", contactPath ? { href: contactPath.href, text: contactPath.text, clicks: contactPath.depth } : null));
   checks.push(record("reassurance-route", inquiry, reassurance ? "confirmed" : "needs-review", home.url, "a[href]", reassurance ? { href: reassurance.url.href, text: reassurance.text } : null));
 
   return checks;
