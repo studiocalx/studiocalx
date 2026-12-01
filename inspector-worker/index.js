@@ -1,0 +1,549 @@
+import { calculateInspectorScore } from "../inspector/scoring.js";
+
+const MAX_REQUEST_BYTES = 4096;
+const MAX_PAGE_BYTES = 512 * 1024;
+const MAX_PAGE_COUNT = 5;
+const FETCH_TIMEOUT_MS = 9000;
+const MAX_REDIRECTS = 3;
+const MAX_TEXT_CHARS = 12000;
+const ALLOWED_ORIGIN = "https://studiocalx.pages.dev";
+const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
+const HTML_TYPES = new Set(["text/html", "application/xhtml+xml"]);
+
+const ROUTES = {
+  identity: /about|profile|company|access|会社|概要|プロフィール|代表|アクセス/i,
+  services: /service|menu|product|plan|事業|サービス|メニュー|商品|制作|プラン/i,
+  guide: /faq|question|guide|process|flow|よくある質問|質問|ご利用|流れ/i,
+  price: /price|料金|費用|価格|メニュー|プラン/i,
+  contact: /contact|inquiry|reservation|reserve|booking|apply|quote|お問い合わせ|問合せ|相談|予約|申込|申し込み|見積|資料請求/i,
+  reassurance: /faq|question|guide|process|flow|price|料金|費用|価格|privacy|policy|access|profile|company|よくある質問|流れ|個人情報|アクセス|会社概要/i,
+  action: /contact|inquiry|reservation|reserve|booking|apply|quote|お問い合わせ|問合せ|相談|予約|申込|申し込み|見積|資料請求|無料相談/i,
+  generic: /こちら|詳しく|詳細|click here|read more|more/i,
+};
+
+function json(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      ...extraHeaders,
+    },
+  });
+}
+
+function responseHeaders(origin) {
+  const headers = {};
+  if (origin === ALLOWED_ORIGIN) {
+    headers["access-control-allow-origin"] = ALLOWED_ORIGIN;
+    headers["access-control-allow-methods"] = "POST, OPTIONS";
+    headers["access-control-allow-headers"] = "content-type";
+    headers["vary"] = "Origin";
+  }
+  return headers;
+}
+
+function publicWebUrl(raw) {
+  if (typeof raw !== "string" || raw.length < 8 || raw.length > 2048) return null;
+  let url;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (!["http:", "https:"].includes(url.protocol)) return null;
+  if (url.username || url.password) return null;
+  if (url.port && !["80", "443"].includes(url.port)) return null;
+  if (!url.hostname || !url.hostname.includes(".")) return null;
+
+  const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
+  if (
+    hostname === "localhost" ||
+    hostname.endsWith(".localhost") ||
+    hostname.endsWith(".local") ||
+    hostname.endsWith(".internal") ||
+    hostname.endsWith(".test") ||
+    hostname.endsWith(".invalid") ||
+    hostname.endsWith(".onion") ||
+    /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname) ||
+    hostname.startsWith("[")
+  ) return null;
+
+  url.hash = "";
+  return url;
+}
+
+function safeRedirectUrl(location, currentUrl, trustedHostname) {
+  let next;
+  try {
+    next = new URL(location, currentUrl);
+  } catch {
+    return null;
+  }
+  const safe = publicWebUrl(next.href);
+  if (!safe || safe.hostname.toLowerCase() !== trustedHostname) return null;
+  return safe;
+}
+
+async function readLimited(response) {
+  const statedLength = Number(response.headers.get("content-length"));
+  if (Number.isFinite(statedLength) && statedLength > MAX_PAGE_BYTES) {
+    await response.body?.cancel();
+    throw new Error("page-too-large");
+  }
+  if (!response.body) return new Uint8Array();
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_PAGE_BYTES) {
+        await reader.cancel();
+        throw new Error("page-too-large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+async function fetchPublicHtml(initialUrl, trustedHostname) {
+  let current = initialUrl;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    let response;
+    try {
+      response = await fetch(current.href, {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: {
+          "accept": "text/html,application/xhtml+xml;q=0.9",
+          "accept-language": "ja,en;q=0.5",
+          "user-agent": "studioCALX-Inspector/0.1 (+https://studiocalx.pages.dev/inspector-guide.html)",
+        },
+      });
+    } catch (error) {
+      clearTimeout(timeout);
+      throw new Error(error?.name === "AbortError" ? "timeout" : "unreachable");
+    }
+    clearTimeout(timeout);
+
+    if (REDIRECT_CODES.has(response.status)) {
+      const location = response.headers.get("location");
+      await response.body?.cancel();
+      if (!location || hop === MAX_REDIRECTS) throw new Error("redirect-limit");
+      const next = safeRedirectUrl(location, current, trustedHostname);
+      if (!next) throw new Error("redirect-blocked");
+      current = next;
+      continue;
+    }
+
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error("unavailable");
+    }
+    const type = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (!HTML_TYPES.has(type)) {
+      await response.body?.cancel();
+      throw new Error("not-html");
+    }
+    const bytes = await readLimited(response);
+    const html = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+    return {
+      url: current,
+      html,
+      robotsHeader: response.headers.get("x-robots-tag") || "",
+      status: response.status,
+    };
+  }
+  throw new Error("redirect-limit");
+}
+
+function makePageExtractor(pageUrl, robotsHeader) {
+  const page = {
+    url: pageUrl,
+    robotsHeader,
+    lang: "",
+    title: "",
+    viewport: "",
+    description: "",
+    canonical: "",
+    robots: robotsHeader,
+    ogTitle: "",
+    ogDescription: "",
+    headings: [],
+    images: [],
+    links: [],
+    forms: 0,
+    text: "",
+  };
+  let activeHeading = null;
+  let activeAnchor = null;
+
+  const append = (target, value, max = 500) => {
+    if (target) target.text = (target.text + value).slice(0, max);
+  };
+
+  const rewriter = new HTMLRewriter()
+    .on("html", {
+      element(element) {
+        page.lang = element.getAttribute("lang") || "";
+      },
+    })
+    .on("title", {
+      element(element) {
+        activeHeading = null;
+        element.onEndTag(() => {});
+      },
+      text(chunk) {
+        page.title = (page.title + chunk.text).slice(0, 300);
+      },
+    })
+    .on("meta", {
+      element(element) {
+        const name = (element.getAttribute("name") || "").toLowerCase();
+        const property = (element.getAttribute("property") || "").toLowerCase();
+        const value = element.getAttribute("content") || "";
+        if (name === "viewport") page.viewport = value;
+        if (name === "description") page.description = value;
+        if (name === "robots" || name === "googlebot") page.robots += " " + value;
+        if (property === "og:title") page.ogTitle = value;
+        if (property === "og:description") page.ogDescription = value;
+      },
+    })
+    .on("link", {
+      element(element) {
+        const rel = (element.getAttribute("rel") || "").toLowerCase().split(/\s+/);
+        if (rel.includes("canonical")) page.canonical = element.getAttribute("href") || "";
+      },
+    })
+    .on("h1, h2", {
+      element(element) {
+        activeHeading = {
+          level: element.tagName.toLowerCase(),
+          text: "",
+        };
+        page.headings.push(activeHeading);
+        element.onEndTag(() => {
+          activeHeading = null;
+        });
+      },
+      text(chunk) {
+        append(activeHeading, chunk.text, 500);
+      },
+    })
+    .on("img", {
+      element(element) {
+        page.images.push({
+          hasAlt: element.hasAttribute("alt"),
+          alt: (element.getAttribute("alt") || "").slice(0, 300),
+        });
+      },
+    })
+    .on("a", {
+      element(element) {
+        const anchor = {
+          href: element.getAttribute("href") || "",
+          text: "",
+        };
+        page.links.push(anchor);
+        activeAnchor = anchor;
+        element.onEndTag(() => {
+          if (activeAnchor === anchor) activeAnchor = null;
+        });
+      },
+      text(chunk) {
+        append(activeAnchor, chunk.text, 300);
+      },
+    })
+    .on("form", {
+      element() {
+        page.forms += 1;
+      },
+    })
+    .on("body", {
+      text(chunk) {
+        page.text = (page.text + chunk.text).slice(0, MAX_TEXT_CHARS);
+      },
+    });
+
+  return {
+    page,
+    async parse(html) {
+      const response = new Response(html, {
+        headers: { "content-type": "text/html; charset=utf-8" },
+      });
+      await rewriter.transform(response).arrayBuffer();
+      page.title = page.title.trim();
+      page.description = page.description.trim();
+      page.ogTitle = page.ogTitle.trim();
+      page.ogDescription = page.ogDescription.trim();
+      page.text = page.text.replace(/\s+/g, " ").trim();
+      page.headings.forEach((heading) => {
+        heading.text = heading.text.replace(/\s+/g, " ").trim();
+      });
+      page.links.forEach((link) => {
+        link.text = link.text.replace(/\s+/g, " ").trim();
+      });
+      return page;
+    },
+  };
+}
+
+function normalizePageLink(rawHref, currentUrl, rootOrigin) {
+  if (!rawHref || /^(?:mailto:|tel:|javascript:|data:)/i.test(rawHref.trim())) return null;
+  let url;
+  try {
+    url = new URL(rawHref, currentUrl);
+  } catch {
+    return null;
+  }
+  if (!["http:", "https:"].includes(url.protocol) || url.origin !== rootOrigin) return null;
+  if (url.search) return null;
+  url.hash = "";
+  url.username = "";
+  url.password = "";
+  if (/\.(?:pdf|zip|png|jpe?g|gif|webp|svg|mp4|mp3|docx?|xlsx?|pptx?)$/i.test(url.pathname)) return null;
+  return url;
+}
+
+function discoverableLinks(page, rootOrigin) {
+  return page.links.map((link) => {
+    const url = normalizePageLink(link.href, page.url, rootOrigin);
+    return url ? { url, text: link.text, rawHref: link.href } : null;
+  }).filter(Boolean);
+}
+
+function relevance(link) {
+  const value = link.text + " " + link.url.pathname;
+  if (ROUTES.contact.test(value)) return 100;
+  if (ROUTES.services.test(value)) return 80;
+  if (ROUTES.identity.test(value)) return 70;
+  if (ROUTES.guide.test(value)) return 60;
+  if (ROUTES.price.test(value)) return 50;
+  return 0;
+}
+
+function valueForRoute(links, regex) {
+  return links.find((link) => regex.test(link.text + " " + link.url.pathname)) || null;
+}
+
+function record(id, domain, status, page, selector, value, reason = null) {
+  return {
+    id,
+    domain,
+    status,
+    evidence: {
+      page,
+      selector,
+      value,
+      retrievalStatus: "complete",
+    },
+    reason,
+  };
+}
+
+function isActionText(text) {
+  const trimmed = (text || "").trim();
+  return Boolean(trimmed && ROUTES.action.test(trimmed) && !ROUTES.generic.test(trimmed));
+}
+
+function buildChecks(pages, rootUrl, allLinks) {
+  const home = pages[0];
+  const design = "design-usability";
+  const information = "information-content";
+  const acquisition = "acquisition-marketing";
+  const inquiry = "inquiry-conversion";
+  const checks = [];
+
+  const viewportOk = /(?:^|[,;\s])width\s*=\s*device-width/i.test(home.viewport);
+  checks.push(record("mobile-viewport", design, viewportOk ? "confirmed" : "needs-review", home.url, 'meta[name="viewport"]', home.viewport || null));
+  checks.push(record("document-language", design, home.lang ? "confirmed" : "needs-review", home.url, "html[lang]", home.lang || null));
+  checks.push(record("page-title", design, home.title ? "confirmed" : "needs-review", home.url, "title", home.title || null));
+  const h1 = home.headings.filter((heading) => heading.level === "h1" && heading.text);
+  checks.push(record("main-heading", design, h1.length ? "confirmed" : "needs-review", home.url, "h1", h1.map((item) => item.text)));
+  if (!home.images.length) {
+    checks.push(record("image-alt-attributes", design, "not-applicable", home.url, "img[alt]", "ページ内に画像要素がありません。", "対象ページに画像要素がありません。"));
+  } else {
+    const missingAlt = home.images.filter((image) => !image.hasAlt).length;
+    checks.push(record("image-alt-attributes", design, missingAlt ? "needs-review" : "confirmed", home.url, "img[alt]", { images: home.images.length, missingAlt }));
+  }
+
+  const identityLink = valueForRoute(allLinks, ROUTES.identity);
+  const serviceLink = valueForRoute(allLinks, ROUTES.services);
+  const guideLink = valueForRoute(allLinks, ROUTES.guide);
+  const priceLink = valueForRoute(allLinks, ROUTES.price);
+  checks.push(record("business-identity-route", information, identityLink ? "confirmed" : "needs-review", home.url, "a[href]", identityLink ? { href: identityLink.url.href, text: identityLink.text } : null));
+  checks.push(record("service-details-route", information, serviceLink ? "confirmed" : "needs-review", home.url, "a[href]", serviceLink ? { href: serviceLink.url.href, text: serviceLink.text } : null));
+  checks.push(record("faq-guide-route", information, guideLink ? "confirmed" : "needs-review", home.url, "a[href]", guideLink ? { href: guideLink.url.href, text: guideLink.text } : null));
+  checks.push(record("price-route", information, priceLink ? "confirmed" : "unverified", home.url, "a[href]", priceLink ? { href: priceLink.url.href, text: priceLink.text } : null, priceLink ? null : "料金公開が事業に適しているか、公開HTMLだけでは判断できないため除外しました。"));
+  const keyRoutes = [identityLink, serviceLink, guideLink, priceLink].filter(Boolean);
+  checks.push(record("key-page-reachability", information, keyRoutes.length ? "confirmed" : "needs-review", home.url, "same-origin navigation links", keyRoutes.map((link) => link.url.href)));
+
+  const descriptionOk = Boolean(home.description);
+  const canonical = normalizePageLink(home.canonical, home.url, new URL(home.url).origin);
+  const indexBlocked = /\bnoindex\b/i.test(home.robots);
+  checks.push(record("search-description", acquisition, descriptionOk ? "confirmed" : "needs-review", home.url, 'meta[name="description"]', home.description || null));
+  checks.push(record("canonical-declaration", acquisition, canonical ? "confirmed" : "needs-review", home.url, 'link[rel~="canonical"]', canonical ? canonical.href : home.canonical || null));
+  checks.push(record("indexing-directive", acquisition, indexBlocked ? "needs-review" : "confirmed", home.url, 'meta[name="robots"], meta[name="googlebot"], X-Robots-Tag', home.robots || "no explicit noindex directive observed"));
+  checks.push(record("social-sharing-title", acquisition, home.ogTitle ? "confirmed" : "needs-review", home.url, 'meta[property="og:title"]', home.ogTitle || null));
+  checks.push(record("social-sharing-description", acquisition, home.ogDescription ? "confirmed" : "needs-review", home.url, 'meta[property="og:description"]', home.ogDescription || null));
+
+  const contact = valueForRoute(allLinks, ROUTES.contact);
+  const directContact = allLinks.find((link) => /^(?:mailto:|tel:)/i.test(link.rawHref)) || null;
+  const formFound = pages.some((page) => page.forms > 0);
+  const directMethod = directContact || (formFound ? { url: new URL(home.url), text: "公開ページにフォーム要素を確認" } : null);
+  const actionLink = allLinks.find((link) => isActionText(link.text));
+  const contactReachable = Boolean(contact || directContact);
+  const reassurance = valueForRoute(allLinks, ROUTES.reassurance);
+  checks.push(record("contact-route", inquiry, contactReachable ? "confirmed" : "needs-review", home.url, "a[href]", contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.rawHref, text: directContact.text } : null));
+  checks.push(record("direct-contact-method", inquiry, directMethod ? "confirmed" : "needs-review", home.url, "a[href^=mailto:] / a[href^=tel:] / form", directMethod ? { href: directMethod.rawHref || null, text: directMethod.text || null, forms: formFound } : { forms: 0 }));
+  checks.push(record("action-wording", inquiry, actionLink ? "confirmed" : "needs-review", home.url, "a", actionLink ? { href: actionLink.url.href, text: actionLink.text } : allLinks.slice(0, 8).map((link) => link.text)));
+  checks.push(record("contact-reachability", inquiry, contactReachable ? "confirmed" : "needs-review", home.url, "same-origin links / mailto / tel", contactReachable ? { href: contact?.url.href || directContact?.rawHref, maxClicks: 2 } : null));
+  checks.push(record("reassurance-route", inquiry, reassurance ? "confirmed" : "needs-review", home.url, "a[href]", reassurance ? { href: reassurance.url.href, text: reassurance.text } : null));
+
+  return checks;
+}
+
+function pageLinks(pages, rootOrigin) {
+  const seen = new Set();
+  const links = [];
+  for (const page of pages) {
+    for (const link of discoverableLinks(page, rootOrigin)) {
+      const key = link.url.href;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      links.push(link);
+    }
+  }
+  return links;
+}
+
+async function inspectSite(inputUrl) {
+  const initial = publicWebUrl(inputUrl);
+  if (!initial) throw new Error("invalid-url");
+  const trustedHostname = initial.hostname.toLowerCase().replace(/\.$/, "");
+  const first = await fetchPublicHtml(initial, trustedHostname);
+  const rootOrigin = first.url.origin;
+  const pages = [];
+  const seen = new Set();
+
+  const parseResult = async (result) => {
+    const extractor = makePageExtractor(result.url.href, result.robotsHeader);
+    const parsed = await extractor.parse(result.html);
+    pages.push(parsed);
+    seen.add(result.url.href);
+  };
+
+  await parseResult(first);
+  const queue = discoverableLinks(pages[0], rootOrigin)
+    .filter((link) => relevance(link) > 0)
+    .sort((a, b) => relevance(b) - relevance(a));
+
+  while (queue.length && pages.length < MAX_PAGE_COUNT) {
+    const next = queue.shift();
+    if (seen.has(next.url.href)) continue;
+    try {
+      const result = await fetchPublicHtml(next.url, trustedHostname);
+      if (result.url.origin !== rootOrigin) continue;
+      await parseResult(result);
+      for (const link of discoverableLinks(pages[pages.length - 1], rootOrigin)) {
+        if (!seen.has(link.url.href) && relevance(link) > 0 && !queue.some((item) => item.url.href === link.url.href)) {
+          queue.push(link);
+        }
+      }
+      queue.sort((a, b) => relevance(b) - relevance(a));
+    } catch {
+      // A skipped or unavailable page is not treated as a failed score check.
+    }
+  }
+
+  const links = pageLinks(pages, rootOrigin);
+  const checks = buildChecks(pages, initial.href, links);
+  const score = calculateInspectorScore(checks);
+  return {
+    inspectedAt: new Date().toISOString(),
+    requestedUrl: initial.href,
+    inspectedPages: pages.map((page) => ({
+      url: page.url,
+      title: page.title,
+      retrievalStatus: "complete",
+      linksFound: page.links.length,
+      formsFound: page.forms,
+    })),
+    score,
+    limitations: [
+      "公開HTMLを対象にした簡易点検です。画面の実際の見え方、アクセス解析、売上、検索順位、問い合わせ成果は確認できません。",
+      "取得できなかったページは採点対象から除外しています。料金情報が必要な事業かどうかも、公開情報だけでは判断しません。",
+      "点数は試作段階のチェックリスト集計で、事業やホームページ全体の評価ではありません。",
+    ],
+  };
+}
+
+export default {
+  async fetch(request) {
+    const origin = request.headers.get("origin") || "";
+    const headers = responseHeaders(origin);
+
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+    if (request.method !== "POST") return json({ error: "method-not-allowed" }, 405, headers);
+    if (origin && origin !== ALLOWED_ORIGIN) return json({ error: "origin-not-allowed" }, 403);
+    if (!(request.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
+      return json({ error: "json-required" }, 415, headers);
+    }
+
+    const contentLength = Number(request.headers.get("content-length"));
+    if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
+      return json({ error: "request-too-large" }, 413, headers);
+    }
+
+    let body;
+    try {
+      const raw = await request.text();
+      if (new TextEncoder().encode(raw).byteLength > MAX_REQUEST_BYTES) {
+        return json({ error: "request-too-large" }, 413, headers);
+      }
+      body = JSON.parse(raw);
+    } catch {
+      return json({ error: "invalid-request" }, 400, headers);
+    }
+
+    if (body?.authorized !== true || body?.consentPublicPages !== true) {
+      return json({ error: "consent-required" }, 400, headers);
+    }
+
+    try {
+      const report = await inspectSite(body.url);
+      return json(report, 200, headers);
+    } catch (error) {
+      const messages = {
+        "invalid-url": "URLをご確認ください。公開サイトのhttpまたはhttps URLを入力してください。",
+        "page-too-large": "ページ容量が上限を超えたため点検できませんでした。",
+        timeout: "サイトへの接続が時間内に完了しませんでした。",
+        unreachable: "サイトに接続できませんでした。",
+        unavailable: "サイトが応答しないか、公開ページを取得できませんでした。",
+        "not-html": "HTMLの公開ページを確認できませんでした。",
+        "redirect-limit": "転送回数が上限を超えたか、転送先を確認できませんでした。",
+        "redirect-blocked": "安全確認のため、この転送先は点検できませんでした。",
+      };
+      const code = messages[error?.message] ? error.message : "inspection-failed";
+      return json({ error: code, message: messages[code] || "点検中に問題が発生しました。時間をおいて再度お試しください。" }, 422, headers);
+    }
+  },
+};
