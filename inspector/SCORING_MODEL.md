@@ -1,7 +1,7 @@
 # Inspector provisional score model
 
-Last updated: 2026-12-01
-Status: proposal for the first calibrated release; not yet implemented or public.
+Last updated: 2026-12-02
+Status: implemented on the draft Inspector branch; uncalibrated and intentionally unavailable to public users.
 
 ## What the score means
 
@@ -86,7 +86,7 @@ Do not add a point deduction based on subjective design, business model, page le
 
 Before displaying scores publicly:
 
-1. Apply the model to at least the seven site types listed in DIAGNOSTIC_RULES.md.
+1. Complete all eight listed cases: the six representative site categories plus the two studioCALX sites.
 2. Manually verify each scored observation, exclusion, and domain subtotal against the retrieved source.
 3. Record false positives, false negatives, incomplete-fetch cases, and disagreements about applicability.
 4. Adjust labels/rules and repeat until the score is reproducible by a second reviewer.
