@@ -477,7 +477,8 @@ function buildChecks(pages, rootUrl, allLinks, reachableUrls) {
 
   const viewportOk = /(?:^|[,;\s])width\s*=\s*device-width/i.test(home.viewport);
   checks.push(record("mobile-viewport", design, viewportOk ? "confirmed" : "needs-review", home.url, 'meta[name="viewport"]', home.viewport || null));
-  checks.push(record("document-language", design, home.lang ? "confirmed" : "needs-review", home.url, "html[lang]", home.lang || null));
+  const languageOk = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(home.lang.trim());
+  checks.push(record("document-language", design, languageOk ? "confirmed" : "needs-review", home.url, "html[lang]", home.lang || null));
   checks.push(record("page-title", design, home.title ? "confirmed" : "needs-review", home.url, "title", home.title || null));
   const h1 = home.headings.filter((heading) => heading.level === "h1" && heading.text);
   checks.push(record("main-heading", design, h1.length ? "confirmed" : "needs-review", home.url, "h1", h1.map((item) => item.text)));
@@ -497,13 +498,21 @@ function buildChecks(pages, rootUrl, allLinks, reachableUrls) {
   checks.push(record("price-route", information, priceLink ? "confirmed" : "unverified", priceLink?.page || home.url, "a[href]", priceLink ? { href: priceLink.url.href, text: priceLink.text } : null, priceLink ? null : "料金公開が事業に適しているか、公開HTMLだけでは判断できないため除外しました。"));
   const keyRoutes = [identityLink, serviceLink, guideLink, priceLink].filter(Boolean);
   const reachableKeyRoutes = keyRoutes.filter((link) => reachableUrls.has(link.url.href));
+  const reachabilityStatus = reachableKeyRoutes.length
+    ? "confirmed"
+    : keyRoutes.length
+      ? "unverified"
+      : "needs-review";
   checks.push(record(
     "key-page-reachability",
     information,
-    reachableKeyRoutes.length ? "confirmed" : "needs-review",
-    reachableKeyRoutes[0]?.url.href || home.url,
+    reachabilityStatus,
+    reachableKeyRoutes[0]?.url.href || keyRoutes[0]?.page || home.url,
     "retrieved same-origin pages linked from the inspected site",
     reachableKeyRoutes.map((link) => ({ url: link.url.href, linkedFrom: link.page })),
+    reachabilityStatus === "unverified"
+      ? "関連するページ候補は見つかりましたが、許可された取得範囲内で到達を確認できませんでした。"
+      : null,
   ));
 
   const descriptionOk = Boolean(home.description);
