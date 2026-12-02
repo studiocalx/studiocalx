@@ -685,7 +685,10 @@ export default {
     } catch {
       return json({ error: "rate-limit-unavailable" }, 503, headers);
     }
-    if (!rateLimit?.success) {
+    if (!rateLimit || typeof rateLimit.success !== "boolean") {
+      return json({ error: "rate-limit-unavailable" }, 503, headers);
+    }
+    if (!rateLimit.success) {
       return json({ error: "rate-limited" }, 429, { ...headers, "retry-after": "60" });
     }
 
