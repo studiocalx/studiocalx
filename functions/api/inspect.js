@@ -38,7 +38,9 @@ function json(data, status = 200) {
 }
 
 export async function onRequestPost({ request, env }) {
-  if (request.headers.get("origin") && request.headers.get("origin") !== "https://studiocalx.pages.dev") {
+  const origin = request.headers.get("origin");
+  const requestOrigin = new URL(request.url).origin;
+  if (origin && origin !== requestOrigin) {
     return json({ error: "origin-not-allowed" }, 403);
   }
 
