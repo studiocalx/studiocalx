@@ -38,8 +38,15 @@ function json(data, status = 200) {
 }
 
 export async function onRequestPost({ request, env }) {
-  if (request.headers.get("origin") && request.headers.get("origin") !== "https://studiocalx.pages.dev") {
+  const origin = request.headers.get("origin");
+  const requestOrigin = new URL(request.url).origin;
+  if (origin !== requestOrigin) {
     return json({ error: "origin-not-allowed" }, 403);
+  }
+
+  const mediaType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (mediaType !== "application/json") {
+    return json({ error: "json-required" }, 415);
   }
 
   if (env.INSPECTOR_ENABLED !== "true") {
@@ -70,10 +77,16 @@ export async function onRequestPost({ request, env }) {
     return json({ error: "consent-required" }, 400);
   }
 
+  const clientIp = request.headers.get("cf-connecting-ip") || "";
+  if (!clientIp || clientIp.length > 64) {
+    return json({ error: "client-identity-unavailable" }, 503);
+  }
+
   const headers = new Headers({
     "content-type": "application/json",
     "cache-control": "no-store",
     "x-inspector-service-token": env.INSPECTOR_SERVICE_TOKEN,
+    "x-inspector-client-ip": clientIp,
   });
   const upstream = new Request("https://inspector-service.internal/scan", {
     method: "POST",

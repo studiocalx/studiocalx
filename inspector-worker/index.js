@@ -4,6 +4,7 @@ const MAX_REQUEST_BYTES = 4096;
 const MAX_PAGE_BYTES = 512 * 1024;
 const MAX_PAGE_COUNT = 5;
 const FETCH_TIMEOUT_MS = 9000;
+const MAX_SCAN_TIME_MS = 25000;
 const MAX_REDIRECTS = 3;
 const MAX_TEXT_CHARS = 12000;
 const ALLOWED_ORIGIN = "https://studiocalx.pages.dev";
@@ -20,6 +21,23 @@ const ROUTES = {
   action: /contact|inquiry|reservation|reserve|booking|apply|quote|お問い合わせ|問合せ|相談|予約|申込|申し込み|見積|資料請求|無料相談/i,
   generic: /こちら|詳しく|詳細|click here|read more|more/i,
 };
+
+// Legal/terms pages are not service-detail routes, even when their titles
+// contain words such as "Service" (for example "Terms of Service").
+const LEGAL_ROUTE = /terms|tos|privacy|policy|利用規約|規約|約款|個人情報/i;
+
+// A form counts as an inquiry form only when its purpose is plausibly an
+// inquiry: it carries a free-text message field, or it belongs to a contact
+// route (its action or its page URL matches the contact pattern). Search,
+// login (password field), and other utility forms never count.
+function isInquiryForm(form, pageUrl) {
+  if (!form || form.hasPassword) return false;
+  if ((form.role || "").toLowerCase() === "search") return false;
+  if (form.hasTextarea) return true;
+  if (form.action && ROUTES.contact.test(form.action)) return true;
+  if (pageUrl && ROUTES.contact.test(pageUrl)) return true;
+  return false;
+}
 
 function constantTimeEqual(left, right) {
   if (typeof left !== "string" || typeof right !== "string" || left.length !== right.length) return false;
@@ -40,6 +58,12 @@ function json(data, status = 200, extraHeaders = {}) {
       ...extraHeaders,
     },
   });
+}
+
+async function hashClientKey(clientIp, pepper) {
+  const input = new TextEncoder().encode(`${pepper}:${clientIp}`);
+  const digest = await crypto.subtle.digest("SHA-256", input);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 async function readRequestText(request, limit) {
@@ -120,6 +144,7 @@ function safeRedirectUrl(location, currentUrl, trustedHostname) {
   }
   const safe = publicWebUrl(next.href);
   if (!safe || safe.hostname.toLowerCase() !== trustedHostname) return null;
+  if (currentUrl.protocol === "https:" && safe.protocol !== "https:") return null;
   return safe;
 }
 
@@ -158,11 +183,13 @@ async function readLimited(response) {
   return bytes;
 }
 
-async function fetchPublicHtml(initialUrl, trustedHostname) {
+async function fetchPublicHtml(initialUrl, trustedHostname, deadline) {
   let current = initialUrl;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) throw new Error("timeout");
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    const timeout = setTimeout(() => controller.abort(), Math.min(FETCH_TIMEOUT_MS, remainingMs));
     try {
       const response = await fetch(current.href, {
         method: "GET",
@@ -231,10 +258,12 @@ function makePageExtractor(pageUrl, robotsHeader) {
     imagesMissingAlt: 0,
     links: [],
     forms: 0,
+    inquiryForms: 0,
     text: "",
   };
   let activeHeading = null;
   let activeAnchor = null;
+  let activeForm = null;
   const headingHandler = {
     element(element) {
       activeHeading = {
@@ -316,8 +345,31 @@ function makePageExtractor(pageUrl, robotsHeader) {
       },
     })
     .on("form", {
-      element() {
+      element(element) {
         page.forms += 1;
+        const form = {
+          action: (element.getAttribute("action") || "").slice(0, 2048),
+          role: element.getAttribute("role") || "",
+          hasTextarea: false,
+          hasPassword: false,
+        };
+        activeForm = form;
+        element.onEndTag(() => {
+          if (isInquiryForm(form, pageUrl)) page.inquiryForms += 1;
+          if (activeForm === form) activeForm = null;
+        });
+      },
+    })
+    .on("input", {
+      element(element) {
+        if (!activeForm) return;
+        const type = (element.getAttribute("type") || "").toLowerCase();
+        if (type === "password") activeForm.hasPassword = true;
+      },
+    })
+    .on("textarea", {
+      element() {
+        if (activeForm) activeForm.hasTextarea = true;
       },
     })
     .on("body", {
@@ -388,15 +440,20 @@ function discoverableLinks(page, rootOrigin) {
 function relevance(link) {
   const value = link.text + " " + link.url.pathname;
   if (ROUTES.contact.test(value)) return 100;
-  if (ROUTES.services.test(value)) return 80;
+  if (ROUTES.services.test(value) && !LEGAL_ROUTE.test(value)) return 80;
   if (ROUTES.identity.test(value)) return 70;
   if (ROUTES.guide.test(value)) return 60;
   if (ROUTES.price.test(value)) return 50;
   return 0;
 }
 
-function valueForRoute(links, regex) {
-  return links.find((link) => regex.test(link.text + " " + link.url.pathname)) || null;
+function valueForRoute(links, regex, exclude = null) {
+  return links.find((link) => {
+    const value = link.text + " " + link.url.pathname;
+    if (!regex.test(value)) return false;
+    if (exclude && exclude.test(value)) return false;
+    return true;
+  }) || null;
 }
 
 function record(id, domain, status, page, selector, value, reason = null) {
@@ -419,11 +476,12 @@ function isActionText(text) {
   return Boolean(trimmed && ROUTES.action.test(trimmed) && !ROUTES.generic.test(trimmed));
 }
 
-function contactWithinTwoClicks(pages, rootOrigin) {
+function contactWithinTwoClicks(pages, rootOrigin, reachableUrls) {
   const root = pages[0];
   const byUrl = new Map(pages.map((page) => [page.url, page]));
   const queue = [{ url: root.url, depth: 0 }];
   const seen = new Set();
+  let unverifiedRoute = false;
 
   while (queue.length) {
     const current = queue.shift();
@@ -431,8 +489,8 @@ function contactWithinTwoClicks(pages, rootOrigin) {
     seen.add(current.url);
     const page = byUrl.get(current.url);
     if (!page) continue;
-    if (page.forms > 0) {
-      return { href: page.url, text: "公開ページにフォーム要素を確認", depth: current.depth };
+    if (page.inquiryForms > 0) {
+      return { href: page.url, text: "公開ページに問い合わせフォーム要素を確認", depth: current.depth };
     }
 
     for (const link of page.links) {
@@ -443,17 +501,20 @@ function contactWithinTwoClicks(pages, rootOrigin) {
       if (!target) continue;
       const routeText = link.text + " " + target.pathname;
       if (ROUTES.contact.test(routeText) && current.depth < 2) {
-        return { href: target.href, text: link.text, depth: current.depth + 1 };
+        if (reachableUrls.has(target.href)) {
+          return { href: target.href, text: link.text, depth: current.depth + 1 };
+        }
+        unverifiedRoute = true;
       }
       if (current.depth < 2 && byUrl.has(target.href) && !seen.has(target.href)) {
         queue.push({ url: target.href, depth: current.depth + 1 });
       }
     }
   }
-  return null;
+  return unverifiedRoute ? { unverified: true } : null;
 }
 
-function buildChecks(pages, rootUrl, allLinks) {
+function buildChecks(pages, rootUrl, allLinks, reachableUrls) {
   const home = pages[0];
   const design = "design-usability";
   const information = "information-content";
@@ -463,7 +524,8 @@ function buildChecks(pages, rootUrl, allLinks) {
 
   const viewportOk = /(?:^|[,;\s])width\s*=\s*device-width/i.test(home.viewport);
   checks.push(record("mobile-viewport", design, viewportOk ? "confirmed" : "needs-review", home.url, 'meta[name="viewport"]', home.viewport || null));
-  checks.push(record("document-language", design, home.lang ? "confirmed" : "needs-review", home.url, "html[lang]", home.lang || null));
+  const languageOk = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(home.lang.trim());
+  checks.push(record("document-language", design, languageOk ? "confirmed" : "needs-review", home.url, "html[lang]", home.lang || null));
   checks.push(record("page-title", design, home.title ? "confirmed" : "needs-review", home.url, "title", home.title || null));
   const h1 = home.headings.filter((heading) => heading.level === "h1" && heading.text);
   checks.push(record("main-heading", design, h1.length ? "confirmed" : "needs-review", home.url, "h1", h1.map((item) => item.text)));
@@ -474,7 +536,7 @@ function buildChecks(pages, rootUrl, allLinks) {
   }
 
   const identityLink = valueForRoute(allLinks, ROUTES.identity);
-  const serviceLink = valueForRoute(allLinks, ROUTES.services);
+  const serviceLink = valueForRoute(allLinks, ROUTES.services, LEGAL_ROUTE);
   const guideLink = valueForRoute(allLinks, ROUTES.guide);
   const priceLink = valueForRoute(allLinks, ROUTES.price);
   checks.push(record("business-identity-route", information, identityLink ? "confirmed" : "needs-review", identityLink?.page || home.url, "a[href]", identityLink ? { href: identityLink.url.href, text: identityLink.text } : null));
@@ -482,7 +544,23 @@ function buildChecks(pages, rootUrl, allLinks) {
   checks.push(record("faq-guide-route", information, guideLink ? "confirmed" : "needs-review", guideLink?.page || home.url, "a[href]", guideLink ? { href: guideLink.url.href, text: guideLink.text } : null));
   checks.push(record("price-route", information, priceLink ? "confirmed" : "unverified", priceLink?.page || home.url, "a[href]", priceLink ? { href: priceLink.url.href, text: priceLink.text } : null, priceLink ? null : "料金公開が事業に適しているか、公開HTMLだけでは判断できないため除外しました。"));
   const keyRoutes = [identityLink, serviceLink, guideLink, priceLink].filter(Boolean);
-  checks.push(record("key-page-reachability", information, keyRoutes.length ? "confirmed" : "needs-review", keyRoutes[0]?.page || home.url, "same-origin navigation links", keyRoutes.map((link) => link.url.href)));
+  const reachableKeyRoutes = keyRoutes.filter((link) => reachableUrls.has(link.url.href));
+  const reachabilityStatus = reachableKeyRoutes.length
+    ? "confirmed"
+    : keyRoutes.length
+      ? "unverified"
+      : "needs-review";
+  checks.push(record(
+    "key-page-reachability",
+    information,
+    reachabilityStatus,
+    reachableKeyRoutes[0]?.url.href || keyRoutes[0]?.page || home.url,
+    "retrieved same-origin pages linked from the inspected site",
+    reachableKeyRoutes.map((link) => ({ url: link.url.href, linkedFrom: link.page })),
+    reachabilityStatus === "unverified"
+      ? "関連するページ候補は見つかりましたが、許可された取得範囲内で到達を確認できませんでした。"
+      : null,
+  ));
 
   const descriptionOk = Boolean(home.description);
   const canonical = safeCanonical(home.canonical);
@@ -496,17 +574,44 @@ function buildChecks(pages, rootUrl, allLinks) {
   const contact = valueForRoute(allLinks, ROUTES.contact);
   const directContact = pages.flatMap((page) => page.links.map((link) => ({ ...link, page: page.url })))
     .find((link) => /^(?:mailto:|tel:)/i.test(link.href)) || null;
-  const formPage = pages.find((page) => page.forms > 0) || null;
+  const formPage = pages.find((page) => page.inquiryForms > 0) || null;
   const formFound = Boolean(formPage);
-  const directMethod = directContact || (formFound ? { href: null, text: "公開ページにフォーム要素を確認", page: formPage.url } : null);
+  const directMethod = directContact || (formFound ? { href: null, text: "公開ページに問い合わせフォーム要素を確認", page: formPage.url } : null);
   const actionLink = allLinks.find((link) => isActionText(link.text));
   const rootOrigin = new URL(home.url).origin;
-  const contactPath = contactWithinTwoClicks(pages, rootOrigin);
+  const contactPath = contactWithinTwoClicks(pages, rootOrigin, reachableUrls);
   const reassurance = valueForRoute(allLinks, ROUTES.reassurance);
-  checks.push(record("contact-route", inquiry, contact || directContact || formFound ? "confirmed" : "needs-review", contact?.page || directContact?.page || formPage?.url || home.url, "a[href] / form", contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.href, text: directContact.text } : formPage ? { page: formPage.url, text: "公開ページにフォーム要素を確認" } : null));
-  checks.push(record("direct-contact-method", inquiry, directMethod ? "confirmed" : "needs-review", directMethod?.page || home.url, "a[href^=mailto:] / a[href^=tel:] / form", directMethod ? { href: directMethod.href || null, text: directMethod.text || null, forms: formFound } : { forms: 0 }));
+  const contactRouteConfirmed = Boolean(directContact || formFound || (contact && reachableUrls.has(contact.url.href)));
+  const contactRouteStatus = contactRouteConfirmed ? "confirmed" : contact ? "unverified" : "needs-review";
+  checks.push(record(
+    "contact-route",
+    inquiry,
+    contactRouteStatus,
+    contact?.page || directContact?.page || formPage?.url || home.url,
+    "a[href] / form",
+    contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.href, text: directContact.text } : formPage ? { page: formPage.url, text: "公開ページに問い合わせフォーム要素を確認" } : null,
+    contactRouteStatus === "unverified" ? "問い合わせ先候補のページを取得できず、到達性を確認できませんでした。" : null,
+  ));
+  const contactRouteUnverified = Boolean(contact && !reachableUrls.has(contact.url.href));
+  checks.push(record(
+    "direct-contact-method",
+    inquiry,
+    directMethod ? "confirmed" : contactRouteUnverified ? "unverified" : "needs-review",
+    directMethod?.page || contact?.page || home.url,
+    "a[href^=mailto:] / a[href^=tel:] / form",
+    directMethod ? { href: directMethod.href || null, text: directMethod.text || null, forms: formFound } : contactRouteUnverified ? { href: contact.url.href, text: contact.text, forms: "未取得" } : { forms: 0 },
+    contactRouteUnverified && !directMethod ? "問い合わせ先候補のページを取得できず、フォームの有無を確認できませんでした。" : null,
+  ));
   checks.push(record("action-wording", inquiry, actionLink ? "confirmed" : "needs-review", actionLink?.page || home.url, "a", actionLink ? { href: actionLink.url.href, text: actionLink.text } : allLinks.slice(0, 8).map((link) => link.text)));
-  checks.push(record("contact-reachability", inquiry, contactPath ? "confirmed" : "needs-review", home.url, "same-origin links / mailto / tel", contactPath ? { href: contactPath.href, text: contactPath.text, clicks: contactPath.depth } : null));
+  checks.push(record(
+    "contact-reachability",
+    inquiry,
+    contactPath?.unverified ? "unverified" : contactPath ? "confirmed" : "needs-review",
+    home.url,
+    "same-origin links / mailto / tel",
+    contactPath && !contactPath.unverified ? { href: contactPath.href, text: contactPath.text, clicks: contactPath.depth } : null,
+    contactPath?.unverified ? "問い合わせ先候補は見つかりましたが、対象ページを取得できず到達性を確認できませんでした。" : null,
+  ));
   checks.push(record("reassurance-route", inquiry, reassurance ? "confirmed" : "needs-review", reassurance?.page || home.url, "a[href]", reassurance ? { href: reassurance.url.href, text: reassurance.text } : null));
 
   return checks;
@@ -526,14 +631,30 @@ function pageLinks(pages, rootOrigin) {
   return links;
 }
 
+function skippedPageReason(error) {
+  const reasons = {
+    "page-too-large": "ページ容量の上限を超えました。",
+    timeout: "取得が時間内に完了しませんでした。",
+    unreachable: "ページに接続できませんでした。",
+    unavailable: "ページを取得できませんでした。",
+    "not-html": "HTMLページではありませんでした。",
+    "redirect-limit": "転送回数が上限を超えました。",
+    "redirect-blocked": "同じサイト内の安全な転送先を確認できませんでした。",
+  };
+  return reasons[error?.message] || "ページを取得できませんでした。";
+}
+
 async function inspectSite(inputUrl) {
   const initial = publicWebUrl(inputUrl);
   if (!initial) throw new Error("invalid-url");
   const trustedHostname = initial.hostname.toLowerCase().replace(/\.$/, "");
-  const first = await fetchPublicHtml(initial, trustedHostname);
+  const scanDeadline = Date.now() + MAX_SCAN_TIME_MS;
+  const first = await fetchPublicHtml(initial, trustedHostname, scanDeadline);
   const rootOrigin = first.url.origin;
   const pages = [];
   const seen = new Set();
+  const reachableUrls = new Set([initial.href, first.url.href]);
+  const skippedPages = [];
 
   const parseResult = async (result) => {
     const extractor = makePageExtractor(result.url.href, result.robotsHeader);
@@ -555,22 +676,34 @@ async function inspectSite(inputUrl) {
     attempted.add(next.url.href);
     pageAttempts += 1;
     try {
-      const result = await fetchPublicHtml(next.url, trustedHostname);
-      if (result.url.origin !== rootOrigin) continue;
+      const result = await fetchPublicHtml(next.url, trustedHostname, scanDeadline);
+      if (result.url.origin !== rootOrigin) {
+        skippedPages.push({
+          url: next.url.href,
+          reason: "別のサイトへ転送されたため取得しませんでした。",
+        });
+        continue;
+      }
       await parseResult(result);
+      reachableUrls.add(next.url.href);
+      reachableUrls.add(result.url.href);
       for (const link of discoverableLinks(pages[pages.length - 1], rootOrigin)) {
         if (!seen.has(link.url.href) && relevance(link) > 0 && !queue.some((item) => item.url.href === link.url.href)) {
           queue.push(link);
         }
       }
       queue.sort((a, b) => relevance(b) - relevance(a));
-    } catch {
-      // A skipped or unavailable page is not treated as a failed score check.
+    } catch (error) {
+      skippedPages.push({
+        url: next.url.href,
+        reason: skippedPageReason(error),
+      });
+      if (Date.now() >= scanDeadline) break;
     }
   }
 
   const links = pageLinks(pages, rootOrigin);
-  const checks = buildChecks(pages, initial.href, links);
+  const checks = buildChecks(pages, initial.href, links, reachableUrls);
   const score = calculateInspectorScore(checks);
   return {
     inspectedAt: new Date().toISOString(),
@@ -582,11 +715,13 @@ async function inspectSite(inputUrl) {
       linksFound: page.links.length,
       formsFound: page.forms,
     })),
+    skippedPages,
     score,
     limitations: [
       "公開HTMLを対象にした簡易点検です。画面の実際の見え方、アクセス解析、売上、検索順位、問い合わせ成果は確認できません。",
       "取得できなかったページは採点対象から除外しています。料金情報が必要な事業かどうかも、公開情報だけでは判断しません。",
       "点数は試作段階のチェックリスト集計で、事業やホームページ全体の評価ではありません。",
+      ...(Date.now() >= scanDeadline ? ["安全上の時間上限に達したため、残りのページは取得していません。"] : []),
     ],
   };
 }
@@ -623,6 +758,25 @@ export default {
 
     if (body?.authorized !== true || body?.consentPublicPages !== true) {
       return json({ error: "consent-required" }, 400, headers);
+    }
+
+    const clientIp = request.headers.get("x-inspector-client-ip") || "";
+    if (!clientIp || clientIp.length > 64 || !env.INSPECTOR_RATE_LIMITER || !env.PAGES_SERVICE_TOKEN) {
+      return json({ error: "rate-limit-unavailable" }, 503, headers);
+    }
+
+    let rateLimit;
+    try {
+      const key = await hashClientKey(clientIp, env.PAGES_SERVICE_TOKEN);
+      rateLimit = await env.INSPECTOR_RATE_LIMITER.limit({ key });
+    } catch {
+      return json({ error: "rate-limit-unavailable" }, 503, headers);
+    }
+    if (!rateLimit || typeof rateLimit.success !== "boolean") {
+      return json({ error: "rate-limit-unavailable" }, 503, headers);
+    }
+    if (!rateLimit.success) {
+      return json({ error: "rate-limited" }, 429, { ...headers, "retry-after": "60" });
     }
 
     try {

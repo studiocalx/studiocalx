@@ -80,9 +80,10 @@ Do not use the asynchronous `/crawl` endpoint for the initial MVP: its result re
 
 ## Current status
 
-- Front-end consent and URL-entry prototype exists in `inspector/index.html`.
+- Front-end consent and URL-entry UI exists in `inspector/index.html`.
 - Official homepage promotion, navigation entry, and links to WP Edition are in this PR branch.
-- External site retrieval, AI analysis, report generation, and redesigned-page generation are not implemented yet.
+- External site retrieval and the deterministic report are implemented (Pages Function + Inspector Worker; see "Current safe scan boundary" below). AI interpretation and redesigned-page generation are not implemented.
+- Calibration gate passed on 2026-12-02 (8 cases, 160 checks, independently reproduced). The Preview deployment is configured and verified end-to-end; production remains disabled until the user approves the merge and release.
 - Keep this PR in Draft until the user reviews the preview. Do not merge to `main` or publish production changes without approval.
 
 
@@ -101,6 +102,6 @@ URL collection or publication of Inspector usage statistics is a separate opt-in
 
 The first code slice uses a Pages Function at `/api/inspect` and a separate Worker through the `INSPECTOR_WORKER` Service Binding. The Pages Function requires `INSPECTOR_ENABLED=true`; leave it unset/false until every release gate passes. The Worker must not have a public `workers.dev` route or an origin behind it.
 
-For the standalone Worker, configure Cloudflare's `global_fetch_strictly_public` compatibility flag. The Worker accepts only validated HTTP(S) URLs, follows at most three same-host redirects manually, fetches no more than five HTML pages sequentially, and caps each response at 512 KiB and nine seconds. It sends no cookies or credentials, submits no forms, stores no submitted URL/HTML/report, and makes no AI or paid-API request.
+For the standalone Worker, configure Cloudflare's `global_fetch_strictly_public` compatibility flag. The Worker accepts only validated HTTP(S) URLs, follows at most three same-host redirects manually, fetches no more than five HTML pages sequentially, and caps each response at 512 KiB and nine seconds. It sends no cookies or credentials, submits no forms, stores no submitted URL/HTML/report, and makes no AI or paid-API request. The scan has a 25-second total deadline, and HTTPS requests must not downgrade to HTTP through redirects; if the deadline is reached, the report must disclose that remaining pages were not retrieved.
 
-Before enabling the endpoint, inspect the Pages project's current deployment configuration, configure the Service Binding, set matching high-entropy secrets (`INSPECTOR_SERVICE_TOKEN` on Pages and `PAGES_SERVICE_TOKEN` on the Worker), apply an edge rate limit to `POST /api/inspect`, and verify that the public-only fetch behavior applies to the deployed standalone Worker. Never commit or paste the secret into GitHub, chat, or ordinary project files. Keep score display disabled until the calibration gate in `SCORING_MODEL.md` passes.
+The dedicated Worker configuration lives at `inspector-worker/wrangler.toml`; it disables `workers.dev` and preview URLs and defines a Cloudflare rate-limit binding. Before deployment, verify that its numeric `namespace_id` is unused in this Cloudflare account and retain the `global_fetch_strictly_public` compatibility flag. The Pages Function passes the edge-provided client IP only over the Service Binding; the Worker hashes it with the service token and uses only the hash as the rate-limit key. The raw IP is not stored by Inspector code. The built-in limit is approximate and location-scoped, not a strict global quota. Missing identity or limiter failures stop the scan with 503; an exceeded limit returns 429. Configure the Service Binding and matching high-entropy secrets (`INSPECTOR_SERVICE_TOKEN` on Pages and `PAGES_SERVICE_TOKEN` on the Worker) in Preview first. Never commit or paste secrets into GitHub, chat, or ordinary project files. Keep score display disabled until the calibration gate in `SCORING_MODEL.md` passes.
