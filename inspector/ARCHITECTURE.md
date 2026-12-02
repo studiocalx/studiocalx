@@ -80,9 +80,10 @@ Do not use the asynchronous `/crawl` endpoint for the initial MVP: its result re
 
 ## Current status
 
-- Front-end consent and URL-entry prototype exists in `inspector/index.html`.
+- Front-end consent and URL-entry UI exists in `inspector/index.html`.
 - Official homepage promotion, navigation entry, and links to WP Edition are in this PR branch.
-- External site retrieval, AI analysis, report generation, and redesigned-page generation are not implemented yet.
+- External site retrieval and the deterministic report are implemented (Pages Function + Inspector Worker; see "Current safe scan boundary" below). AI interpretation and redesigned-page generation are not implemented.
+- Calibration gate passed on 2026-12-02 (8 cases, 160 checks, independently reproduced). The Preview deployment is configured and verified end-to-end; production remains disabled until the user approves the merge and release.
 - Keep this PR in Draft until the user reviews the preview. Do not merge to `main` or publish production changes without approval.
 
 
