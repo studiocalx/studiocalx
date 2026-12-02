@@ -43,6 +43,12 @@ function json(data, status = 200, extraHeaders = {}) {
   });
 }
 
+async function hashClientKey(clientIp, pepper) {
+  const input = new TextEncoder().encode(`${pepper}:${clientIp}`);
+  const digest = await crypto.subtle.digest("SHA-256", input);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 async function readRequestText(request, limit) {
   if (!request.body) return "";
   const reader = request.body.getReader();
@@ -665,6 +671,22 @@ export default {
 
     if (body?.authorized !== true || body?.consentPublicPages !== true) {
       return json({ error: "consent-required" }, 400, headers);
+    }
+
+    const clientIp = request.headers.get("x-inspector-client-ip") || "";
+    if (!clientIp || clientIp.length > 64 || !env.INSPECTOR_RATE_LIMITER || !env.PAGES_SERVICE_TOKEN) {
+      return json({ error: "rate-limit-unavailable" }, 503, headers);
+    }
+
+    let rateLimit;
+    try {
+      const key = await hashClientKey(clientIp, env.PAGES_SERVICE_TOKEN);
+      rateLimit = await env.INSPECTOR_RATE_LIMITER.limit({ key });
+    } catch {
+      return json({ error: "rate-limit-unavailable" }, 503, headers);
+    }
+    if (!rateLimit?.success) {
+      return json({ error: "rate-limited" }, 429, { ...headers, "retry-after": "60" });
     }
 
     try {
