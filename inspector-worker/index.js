@@ -429,11 +429,12 @@ function isActionText(text) {
   return Boolean(trimmed && ROUTES.action.test(trimmed) && !ROUTES.generic.test(trimmed));
 }
 
-function contactWithinTwoClicks(pages, rootOrigin) {
+function contactWithinTwoClicks(pages, rootOrigin, reachableUrls) {
   const root = pages[0];
   const byUrl = new Map(pages.map((page) => [page.url, page]));
   const queue = [{ url: root.url, depth: 0 }];
   const seen = new Set();
+  let unverifiedRoute = false;
 
   while (queue.length) {
     const current = queue.shift();
@@ -453,14 +454,17 @@ function contactWithinTwoClicks(pages, rootOrigin) {
       if (!target) continue;
       const routeText = link.text + " " + target.pathname;
       if (ROUTES.contact.test(routeText) && current.depth < 2) {
-        return { href: target.href, text: link.text, depth: current.depth + 1 };
+        if (reachableUrls.has(target.href)) {
+          return { href: target.href, text: link.text, depth: current.depth + 1 };
+        }
+        unverifiedRoute = true;
       }
       if (current.depth < 2 && byUrl.has(target.href) && !seen.has(target.href)) {
         queue.push({ url: target.href, depth: current.depth + 1 });
       }
     }
   }
-  return null;
+  return unverifiedRoute ? { unverified: true } : null;
 }
 
 function buildChecks(pages, rootUrl, allLinks, reachableUrls) {
@@ -519,12 +523,29 @@ function buildChecks(pages, rootUrl, allLinks, reachableUrls) {
   const directMethod = directContact || (formFound ? { href: null, text: "公開ページにフォーム要素を確認", page: formPage.url } : null);
   const actionLink = allLinks.find((link) => isActionText(link.text));
   const rootOrigin = new URL(home.url).origin;
-  const contactPath = contactWithinTwoClicks(pages, rootOrigin);
+  const contactPath = contactWithinTwoClicks(pages, rootOrigin, reachableUrls);
   const reassurance = valueForRoute(allLinks, ROUTES.reassurance);
   checks.push(record("contact-route", inquiry, contact || directContact || formFound ? "confirmed" : "needs-review", contact?.page || directContact?.page || formPage?.url || home.url, "a[href] / form", contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.href, text: directContact.text } : formPage ? { page: formPage.url, text: "公開ページにフォーム要素を確認" } : null));
-  checks.push(record("direct-contact-method", inquiry, directMethod ? "confirmed" : "needs-review", directMethod?.page || home.url, "a[href^=mailto:] / a[href^=tel:] / form", directMethod ? { href: directMethod.href || null, text: directMethod.text || null, forms: formFound } : { forms: 0 }));
+  const contactRouteUnverified = Boolean(contact && !reachableUrls.has(contact.url.href));
+  checks.push(record(
+    "direct-contact-method",
+    inquiry,
+    directMethod ? "confirmed" : contactRouteUnverified ? "unverified" : "needs-review",
+    directMethod?.page || contact?.page || home.url,
+    "a[href^=mailto:] / a[href^=tel:] / form",
+    directMethod ? { href: directMethod.href || null, text: directMethod.text || null, forms: formFound } : contactRouteUnverified ? { href: contact.url.href, text: contact.text, forms: "未取得" } : { forms: 0 },
+    contactRouteUnverified && !directMethod ? "問い合わせ先候補のページを取得できず、フォームの有無を確認できませんでした。" : null,
+  ));
   checks.push(record("action-wording", inquiry, actionLink ? "confirmed" : "needs-review", actionLink?.page || home.url, "a", actionLink ? { href: actionLink.url.href, text: actionLink.text } : allLinks.slice(0, 8).map((link) => link.text)));
-  checks.push(record("contact-reachability", inquiry, contactPath ? "confirmed" : "needs-review", home.url, "same-origin links / mailto / tel", contactPath ? { href: contactPath.href, text: contactPath.text, clicks: contactPath.depth } : null));
+  checks.push(record(
+    "contact-reachability",
+    inquiry,
+    contactPath?.unverified ? "unverified" : contactPath ? "confirmed" : "needs-review",
+    home.url,
+    "same-origin links / mailto / tel",
+    contactPath && !contactPath.unverified ? { href: contactPath.href, text: contactPath.text, clicks: contactPath.depth } : null,
+    contactPath?.unverified ? "問い合わせ先候補は見つかりましたが、対象ページを取得できず到達性を確認できませんでした。" : null,
+  ));
   checks.push(record("reassurance-route", inquiry, reassurance ? "confirmed" : "needs-review", reassurance?.page || home.url, "a[href]", reassurance ? { href: reassurance.url.href, text: reassurance.text } : null));
 
   return checks;
