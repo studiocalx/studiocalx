@@ -525,7 +525,17 @@ function buildChecks(pages, rootUrl, allLinks, reachableUrls) {
   const rootOrigin = new URL(home.url).origin;
   const contactPath = contactWithinTwoClicks(pages, rootOrigin, reachableUrls);
   const reassurance = valueForRoute(allLinks, ROUTES.reassurance);
-  checks.push(record("contact-route", inquiry, contact || directContact || formFound ? "confirmed" : "needs-review", contact?.page || directContact?.page || formPage?.url || home.url, "a[href] / form", contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.href, text: directContact.text } : formPage ? { page: formPage.url, text: "公開ページにフォーム要素を確認" } : null));
+  const contactRouteConfirmed = Boolean(directContact || formFound || (contact && reachableUrls.has(contact.url.href)));
+  const contactRouteStatus = contactRouteConfirmed ? "confirmed" : contact ? "unverified" : "needs-review";
+  checks.push(record(
+    "contact-route",
+    inquiry,
+    contactRouteStatus,
+    contact?.page || directContact?.page || formPage?.url || home.url,
+    "a[href] / form",
+    contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.href, text: directContact.text } : formPage ? { page: formPage.url, text: "公開ページにフォーム要素を確認" } : null,
+    contactRouteStatus === "unverified" ? "問い合わせ先候補のページを取得できず、到達性を確認できませんでした。" : null,
+  ));
   const contactRouteUnverified = Boolean(contact && !reachableUrls.has(contact.url.href));
   checks.push(record(
     "direct-contact-method",
