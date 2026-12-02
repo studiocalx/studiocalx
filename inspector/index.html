@@ -13,8 +13,28 @@
 <style>
 :root{--paper:#f6f5ef;--ink:#20211e;--muted:#77786f;--line:#d9d9d0;--acid:#d9fb54;--white:#fffef9;--orange:#ff6a3d;--olive:#394026;--max:1120px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:Manrope,"Noto Sans JP",sans-serif;font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}button,input{font:inherit}.wrap{width:min(var(--max),calc(100% - 48px));margin:auto}.mono,.eyebrow,.micro{font-family:"DM Mono",monospace;letter-spacing:.09em;text-transform:uppercase;font-size:11px}.top{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center}.top-inner{display:flex;align-items:center;justify-content:space-between}.brand{font-weight:800;letter-spacing:-.055em;font-size:18px;display:flex;align-items:center;gap:10px}.mark{width:28px;height:28px;border-radius:50%;background:var(--acid);display:grid;place-items:center;transform:rotate(-12deg)}.brand small{display:block;font:10px "DM Mono",monospace;letter-spacing:.12em;color:var(--muted);margin-top:-4px}.back{font-size:12px;color:var(--muted)}.back:hover{color:var(--ink)}main{padding:70px 0 110px}.intro{display:grid;grid-template-columns:1fr .75fr;gap:8vw;align-items:end;padding-bottom:50px;border-bottom:1px solid var(--line)}.eyebrow{color:var(--muted);display:flex;gap:10px;align-items:center}.eyebrow:before{content:"";width:22px;height:1px;background:currentColor}.intro h1{font-size:clamp(42px,6.3vw,76px);line-height:1.08;letter-spacing:-.075em;margin:22px 0 18px}.intro h1 span{display:block;color:#77786f;font-size:.56em;letter-spacing:-.045em;margin-top:12px}.intro-copy{color:#62635b;max-width:390px;margin:0 0 8px}.intro-copy strong{color:var(--ink);font-weight:700}.stepbar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:28px 0 42px}.step{border-top:2px solid var(--line);padding-top:10px;color:var(--muted);font-size:12px}.step b{font:11px "DM Mono",monospace;margin-right:8px}.step.active{border-color:var(--ink);color:var(--ink)}.workspace{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;align-items:stretch}.panel{background:var(--white);border:1px solid var(--line);padding:clamp(24px,4vw,42px)}.panel-dark{background:var(--ink);color:var(--paper);border-color:var(--ink)}.panel h2{font-size:25px;letter-spacing:-.055em;line-height:1.3;margin:0 0 8px}.sub{color:var(--muted);font-size:13px;margin:0 0 28px}.panel-dark .sub{color:#bfc0b6}.field-label{display:block;font-size:12px;font-weight:700;margin-bottom:9px}.url-wrap{display:flex;align-items:center;border:1px solid var(--line);background:#fff;padding:0 14px;min-height:56px}.url-wrap:focus-within{outline:2px solid var(--acid);outline-offset:2px}.url-prefix{font:12px "DM Mono",monospace;color:var(--muted)}input[type=url]{width:100%;min-width:0;border:0;outline:0;background:transparent;padding:15px 8px;color:var(--ink);font-size:14px}input::placeholder{color:#a1a197}.hint{font-size:11px;color:var(--muted);margin:8px 0 22px}.consent{border-top:1px solid var(--line);padding-top:20px;margin-top:8px}.consent-title{font-size:12px;font-weight:700;margin:0 0 10px}.terms{padding:0;margin:0 0 18px;list-style:none;display:grid;gap:8px}.terms li{font-size:12px;color:#64655d;display:flex;gap:9px;align-items:flex-start}.terms li:before{content:"—";color:#8d8e83}.checkline{display:flex;align-items:flex-start;gap:11px;padding:14px;background:#f3f2eb;border:1px solid var(--line);font-size:12px;line-height:1.6;cursor:pointer}.checkline input{width:17px;height:17px;accent-color:var(--ink);margin:1px 0 0;flex:none}.action{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:18px}.button{border:0;background:var(--ink);color:white;padding:14px 20px;min-height:50px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:20px;transition:background .2s,transform .2s}.button:hover:not(:disabled){background:#42443b;transform:translateY(-2px)}.button:disabled{opacity:.35;cursor:not-allowed}.small-note{font-size:10px;color:var(--muted)}.panel-dark .small-note{color:#bfc0b6}.scope-list{display:grid;gap:0;margin-top:25px}.scope{display:grid;grid-template-columns:38px 1fr;gap:12px;padding:17px 0;border-top:1px solid #ffffff2a}.scope-num{font:11px "DM Mono",monospace;color:var(--acid);padding-top:3px}.scope h3{font-size:14px;margin:0 0 3px}.scope p{font-size:11px;color:#bfc0b6;margin:0;line-height:1.65}.privacy-note{margin-top:18px;padding:14px 16px;border:1px solid #ffffff2a;color:#c4c5bb;font-size:11px}.notice{display:none;margin-top:18px;padding:14px 16px;border:1px solid #d6a28f;background:#fff5ef;color:#773d2d;font-size:12px}.notice.show{display:block}.bottomline{display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--line);margin-top:58px;padding-top:18px;color:var(--muted);font:10px "DM Mono",monospace;letter-spacing:.06em}
-@media(max-width:760px){.wrap{width:min(100% - 36px,var(--max))}main{padding:48px 0 76px}.intro,.workspace{grid-template-columns:1fr}.intro{gap:14px;padding-bottom:32px}.intro-copy{max-width:560px}.stepbar{margin:22px 0 28px}.panel{padding:25px 22px}.panel-dark{min-height:unset}.bottomline{flex-direction:column;gap:7px}.back{font-size:11px}}
+@media(max-width:760px){.wrap{width:min(100% - 36px,var(--max))}main{padding:48px 0 76px}.intro,.workspace{grid-template-columns:1fr}.intro{gap:14px;padding-bottom:32px}.intro-copy{max-width:560px}.stepbar{margin:22px 0 28px}.panel{padding:25px 22px}.panel-dark{min-height:unset}.bottomline{flex-direction:column;gap:7px}.back{font-size:11px}.action{flex-direction:column;align-items:stretch}.button{justify-content:center;white-space:nowrap}.small-note{text-align:center}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
+.report{margin-top:28px;border:1px solid var(--line);background:var(--white);padding:28px;display:grid;gap:18px}
+.report[hidden]{display:none}.report-head{display:flex;justify-content:space-between;gap:20px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:18px}
+.report-head h2{margin:4px 0;font-size:clamp(28px,4vw,42px);line-height:1.15;letter-spacing:-.05em}
+.report-score{font:700 32px Manrope,sans-serif;white-space:nowrap}.report-score small{font:12px "DM Mono",monospace;color:var(--muted)}
+.report-domain{border-top:1px solid var(--line);padding-top:16px}
+.report-domain-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.report-domain h3{margin:0;font-size:18px}.report-domain-score{font:600 14px "DM Mono",monospace}
+.report-check{padding:12px 0;border-top:1px solid #ecece5;font-size:13px}
+.report-check strong{display:block;margin-bottom:4px}
+.report-check p{margin:4px 0;color:#62635b;overflow-wrap:anywhere}
+.report-check details{margin-top:7px}.report-check summary{cursor:pointer;font-size:12px;color:#62635b}
+.report-check a{text-decoration:underline;text-underline-offset:3px}
+.report-status{display:inline-block;border:1px solid var(--line);padding:2px 8px;margin-left:8px;font-size:11px;color:#62635b}
+.report-status.needs-review{border-color:var(--orange);color:#9e391e}
+.report-status.confirmed{border-color:#8aa532;color:#394026}
+.report-note{margin:0;padding:15px;background:#f0f0e9;font-size:12px;color:#62635b}
+.report-skipped-list{margin:12px 0;padding-left:20px}
+.report-skipped-list li{margin:8px 0;overflow-wrap:anywhere;font-size:13px;color:#62635b}
+@media(max-width:640px){.report{padding:19px}.report-head{align-items:start;flex-direction:column}.report-score{font-size:28px}}
 </style>
 </head>
 <body>
@@ -38,14 +58,16 @@
     <p class="consent-title">点検にあたって、次の内容をご確認ください。</p>
     <ul class="terms">
      <li>ご自身が管理するサイト、または管理者の許可を得たサイトが対象です。</li>
-     <li>一般に公開されているページの文章・構成・リンク等を取得して確認します。</li>
+     <li>一般に公開されている同じサイト内のHTMLページを、最大5ページまで取得して確認します。</li>
+     <li>入力URL、取得したページ内容、診断結果は保存しません。不正利用防止のため、接続元IPをハッシュ化した値を回数制限に使います。点検内容・結果と結びつけて保存しません。統計利用への同意は診断と分けて、後から選べるようにします。</li>
      <li>ログインの突破、フォーム送信、サイトの設定変更などは行いません。</li>
      <li>点検結果は改善の参考情報であり、集客・売上等の成果を保証するものではありません。</li>
     </ul>
     <label class="checkline"><input id="consent" type="checkbox" required><span>対象サイトを確認する権限があり、公開ページの取得・解析に同意します。</span></label>
    </div>
-   <div class="action"><button class="button" id="start" type="submit" disabled>点検の準備をする <span aria-hidden="true">↗</span></button><span class="small-note">現在は画面試作段階です。</span></div>
+   <div class="action"><button class="button" id="start" type="submit" disabled>点検の準備をする <span aria-hidden="true">↗</span></button><span class="small-note">診断機能は公開前の準備中です。</span></div>
    <div class="notice" id="prototype-notice" role="status" aria-live="polite"></div>
+  <section class="report" id="report" aria-live="polite" aria-label="診断結果" hidden></section>
   </form>
  </div>
  <aside class="panel panel-dark">
@@ -73,19 +95,144 @@
  const sync=()=>{start.disabled=!(consent.checked && url.value.trim());};
  consent.addEventListener('change',sync);
  url.addEventListener('input',sync);
- form.addEventListener('submit',event=>{
+ const reportBox=document.getElementById('report');
+ const checkLabels={
+  "mobile-viewport":"スマートフォン向け表示設定",
+  "document-language":"ページの言語情報",
+  "page-title":"ページタイトル",
+  "main-heading":"主見出し",
+  "image-alt-attributes":"画像の代替情報",
+  "business-identity-route":"事業者情報への案内",
+  "service-details-route":"サービス情報への案内",
+  "faq-guide-route":"FAQ・利用案内",
+  "price-route":"料金情報への案内",
+  "key-page-reachability":"主要ページへの到達性",
+  "search-description":"検索結果向け説明文",
+  "canonical-declaration":"正規URLの指定",
+  "indexing-directive":"検索エンジン向け公開設定",
+  "social-sharing-title":"SNS共有時のタイトル",
+  "social-sharing-description":"SNS共有時の説明文",
+  "contact-route":"問い合わせ先への案内",
+  "direct-contact-method":"連絡・問い合わせ方法",
+  "action-wording":"次の行動の表現",
+  "contact-reachability":"問い合わせ先までの距離",
+  "reassurance-route":"安心材料への案内"
+ };
+ const recommendations={
+  "mobile-viewport":"スマートフォン幅に合わせた表示設定と実機での見え方を確認してください。",
+  "document-language":"ページの言語をHTMLに設定すると、読み上げなどの補助機能が正しく扱いやすくなります。",
+  "page-title":"ページの内容が分かるタイトルを設定してください。",
+  "main-heading":"ページの主題が分かる見出しがHTMLにあるか確認してください。",
+  "image-alt-attributes":"情報を伝える画像には内容を表す代替テキストを、装飾画像には空のalt属性を設定してください。",
+  "business-identity-route":"事業者の概要やプロフィールへ進める案内を確認してください。",
+  "service-details-route":"サービスや商品を詳しく説明するページへの案内を確認してください。",
+  "faq-guide-route":"利用方法やよくある質問を案内するページが必要か検討してください。",
+  "price-route":"料金を公開することが事業に合うか確認し、必要なら料金の案内先を用意してください。",
+  "key-page-reachability":"訪問者が主要な情報ページへ進めるリンクを確認してください。",
+  "search-description":"ページの内容が分かる説明文を設定してください。",
+  "canonical-declaration":"このページの正規URLが必要な構成か確認し、必要なら指定してください。",
+  "indexing-directive":"検索結果に表示するページか確認し、意図しないnoindex設定がないか見直してください。",
+  "social-sharing-title":"SNS共有時に内容が伝わるタイトルを設定してください。",
+  "social-sharing-description":"SNS共有時に内容が伝わる説明文を設定してください。",
+  "contact-route":"相談・予約・問い合わせへの入口が見つかるか確認してください。",
+  "direct-contact-method":"問い合わせ先、電話・メールリンク、フォームなど必要な連絡方法を確認してください。",
+  "action-wording":"リンク先で何ができるか分かる行動名を使ってください。",
+  "contact-reachability":"トップページから少ない操作で連絡先へ進めるか確認してください。",
+  "reassurance-route":"問い合わせ前の不安を減らす情報への案内が必要か検討してください。"
+ };
+ const make=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
+ const renderReport=data=>{
+  reportBox.replaceChildren();
+  const head=make('div','report-head');
+  const heading=make('div','');
+  heading.append(make('div','eyebrow','INSPECTOR / PROVISIONAL REPORT'));
+  heading.append(make('h2','',data.score.scoreAvailable?'公開ページの簡易点検':'総合点は算出できません'));
+  heading.append(make('p','sub',data.inspectedPages.length+'ページを確認しました。'));
+  head.append(heading);
+  const total=make('div','report-score','');
+  total.append(document.createTextNode(data.score.scoreAvailable?''+data.score.score:'—'));
+  total.append(make('small','',' / 100'));
+  head.append(total);
+  reportBox.append(head);
+  if(Array.isArray(data.skippedPages)&&data.skippedPages.length){
+   const skipped=make('section','report-domain');
+   skipped.append(make('h3','','取得できなかったページ'));
+   const list=make('ul','report-skipped-list');
+   data.skippedPages.forEach(entry=>{
+    const item=make('li','');
+    item.append(make('strong','',entry.url||'URL不明'));
+    item.append(make('span','',' — '+(entry.reason||'取得できませんでした。')));
+    list.append(item);
+   });
+   skipped.append(list);
+   reportBox.append(skipped);
+  }
+  data.score.domains.forEach(domain=>{
+   const section=make('section','report-domain');
+   const domainHead=make('div','report-domain-head');
+   domainHead.append(make('h3','',domain.label));
+   domainHead.append(make('span','report-domain-score',domain.score===null?'採点なし':domain.score+' / 25'));
+   section.append(domainHead);
+   section.append(make('p','sub',domain.applicableChecks+'項目を採点対象にしました。'));
+   domain.checks.forEach(check=>{
+    const item=make('div','report-check');
+    const statusText={confirmed:'確認できた', 'needs-review':'要確認', 'not-applicable':'対象外', unverified:'確認できず'}[check.status]||'未分類';
+    item.append(make('strong','', (checkLabels[check.id]||check.id)));
+    const badge=make('span','report-status '+check.status,statusText);
+    item.querySelector('strong').append(badge);
+    if(check.status==='needs-review'&&recommendations[check.id])item.append(make('p','',recommendations[check.id]));
+    const detail=make('details','');
+    detail.append(make('summary','','確認した根拠'));
+    const value=check.evidence&&check.evidence.value!==undefined?check.evidence.value:null;
+    const observed=value===null||value===undefined?'':(typeof value==='string'?value:JSON.stringify(value));
+    detail.append(make('p','',observed||'該当する情報は見つかりませんでした。'));
+    if(check.reason)detail.append(make('p','',check.reason));
+    if(check.evidence&&check.evidence.page){
+     const link=make('a','','確認したページを開く ↗');
+     link.href=check.evidence.page;link.target='_blank';link.rel='noopener noreferrer';
+     detail.append(link);
+    }
+    item.append(detail);section.append(item);
+   });
+   reportBox.append(section);
+  });
+  reportBox.append(make('p','report-note','点数は確認できた公開HTML項目の試作集計です。売上、アクセス数、検索順位、問い合わせ成果、画面の実際の使いやすさを示すものではありません。'));
+  const actions=make('div','guide-cta-row','');
+  const consult=make('a','button button-dark','結果をもとに相談する ↗');
+  consult.href='https://studiocalx.wordpress.com/contact/';
+  actions.append(consult);
+  reportBox.append(actions);
+  reportBox.hidden=false;
+ };
+ form.addEventListener('submit',async event=>{
   event.preventDefault();
   notice.classList.remove('show');
+  reportBox.hidden=true;
   let parsed;
   try{parsed=new URL(url.value.includes('://')?url.value:'https://'+url.value);}
   catch{notice.textContent='URLの形式をご確認ください。例：https://example.com';notice.classList.add('show');return;}
   if(!['http:','https:'].includes(parsed.protocol)||!parsed.hostname.includes('.')){
    notice.textContent='有効なホームページのURLを入力してください。';notice.classList.add('show');return;
   }
-  notice.textContent='画面の試作段階です。URL入力と承諾の確認まで実装しています。現在、実際のサイト取得・AI診断機能はまだ接続していません。実サイトの診断結果を表示することはありません。';
-  notice.classList.add('show');
+  if(!consent.checked){notice.textContent='公開ページの取得・解析への同意を確認してください。';notice.classList.add('show');return;}
+  start.disabled=true;
+  start.textContent='公開ページを確認しています…';
+  try{
+   const response=await fetch('/api/inspect',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({url:parsed.href,authorized:true,consentPublicPages:true})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.message||'現在、診断機能は準備中です。');
+   renderReport(data);
+   notice.textContent='点検が完了しました。確認できた範囲と根拠をご覧ください。';
+   notice.classList.add('show');
+  }catch(error){
+   notice.textContent=error.message||'点検中に問題が発生しました。時間をおいて再度お試しください。';
+   notice.classList.add('show');
+  }finally{
+   start.textContent='点検をはじめる ↗';
+   sync();
+  }
  });
 })();
 </script>
 </body>
-</html>\n
+</html>

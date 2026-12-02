@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="小さな事業・個人事業のホームページを、公開ページから4つの視点で無料点検。studioCALX Website Inspectorの使い方と確認範囲をご案内します。">
+<meta name="theme-color" content="#f6f5ef">
+<title>無料ホームページ診断 Inspector｜studioCALX</title>
+<link rel="canonical" href="https://studiocalx.pages.dev/inspector-guide.html">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.guide-hero{padding:82px 0 62px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1.1fr .9fr;gap:7vw;align-items:center}
+.guide-hero h1{font-size:clamp(42px,6.4vw,76px);line-height:1.08;letter-spacing:-.07em;margin:22px 0}
+.guide-hero h1 em{font-style:normal;color:#77786f}
+.guide-lead{max-width:590px;color:#62635b;font-size:18px}
+.guide-hero-art{background:var(--ink);color:var(--white);padding:28px;min-height:310px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.guide-hero-art:after{content:"";position:absolute;width:230px;height:230px;border:1px solid rgba(217,251,84,.45);border-radius:50%;right:-56px;top:34px;box-shadow:0 0 0 22px rgba(217,251,84,.04),0 0 0 50px rgba(217,251,84,.03)}
+.guide-hero-art .art-score{font:800 clamp(52px,7vw,82px)/1 Manrope,sans-serif;letter-spacing:-.08em;color:var(--acid);position:relative;z-index:1}
+.guide-hero-art .art-label,.guide-hero-art .art-foot{font:11px "DM Mono",monospace;letter-spacing:.12em;text-transform:uppercase;position:relative;z-index:1}
+.guide-hero-art .art-foot{max-width:240px;color:#d0d0c5}
+.guide-cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.guide-section{padding:76px 0;border-bottom:1px solid var(--line)}
+.guide-section h2{font-size:clamp(29px,4vw,46px);line-height:1.2;letter-spacing:-.055em;margin:16px 0}
+.guide-intro{max-width:660px;color:#62635b}
+.guide-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:30px}
+.guide-card{background:var(--white);border:1px solid var(--line);padding:22px;min-height:190px}
+.guide-card .num{font:11px "DM Mono",monospace;color:#77786f}
+.guide-card h3{font-size:18px;line-height:1.4;margin:15px 0 8px}
+.guide-card p{font-size:13px;color:#62635b;margin:0}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:30px;margin-top:34px}
+.flow-step{position:relative;background:var(--white);border:1px solid var(--line);padding:22px;min-height:155px}
+.flow-step:not(:last-child):after{content:"→";position:absolute;right:-25px;top:50%;transform:translateY(-50%);font-size:20px;color:#77786f}
+.flow-step b{display:block;font:11px "DM Mono",monospace;color:#77786f;margin-bottom:14px}
+.flow-step strong{font-size:17px}
+.flow-step p{font-size:13px;color:#62635b;margin:9px 0 0}
+.score-note{margin-top:28px;padding:22px 24px;background:#e9edda;border-left:3px solid var(--orange);font-size:14px}
+.score-note strong{display:block;margin-bottom:5px}
+.limits{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:26px}
+.limits div{padding:24px;background:var(--white);border:1px solid var(--line)}
+.limits h3{margin:0 0 9px;font-size:17px}.limits p{margin:0;color:#62635b;font-size:14px}
+.guide-final{padding:76px 0 90px;text-align:center}
+.guide-final h2{font-size:clamp(30px,5vw,54px);letter-spacing:-.06em;line-height:1.18;margin:18px 0}
+.guide-final p{max-width:620px;margin:0 auto;color:#62635b}
+@media(max-width:900px){.guide-hero{grid-template-columns:1fr;gap:32px}.guide-hero-art{min-height:250px}.guide-grid{grid-template-columns:repeat(2,1fr)}.flow{grid-template-columns:repeat(2,1fr)}.flow-step:nth-child(2):after{display:none}}
+@media(max-width:600px){.guide-hero{padding:54px 0 42px}.guide-hero h1{font-size:clamp(39px,12vw,58px)}.guide-lead{font-size:16px}.guide-hero-art{min-height:215px;padding:22px}.guide-section{padding:54px 0}.guide-grid,.flow,.limits{grid-template-columns:1fr}.guide-card{min-height:unset}.flow{gap:12px}.flow-step{min-height:unset}.flow-step:after{display:none!important}.guide-cta-row .button{width:100%}.guide-final{padding:58px 0 68px}}
+</style>
+</head>
+<body>
+<header class="site-header"><div class="wrap header-inner">
+<a class="brand" href="index.html" aria-label="studioCALX ホーム"><span class="brand-mark">c.</span><span>studioCALX<small>AI × WEB × IMPACT</small></span></a>
+<nav class="nav" aria-label="ページ案内"><a href="index.html">Home</a><a href="services.html">Services</a><a href="inspector/">Inspector</a></nav>
+<a class="header-cta" href="inspector/">無料診断へ <span>↗</span></a>
+</div></header>
+<main class="wrap">
+<section class="guide-hero">
+<div>
+<div class="eyebrow">A free first check / Website Inspector</div>
+<h1>無料オンライン診断で、<br><em>ホームページの今を知る。</em></h1>
+<p class="guide-lead">「これで伝わっているのかな」「直すなら、どこから？」を、公開ページから見つける無料の簡易診断です。小さな事業や個人事業のホームページを、4つの視点で点検します。</p>
+<div class="guide-cta-row"><a class="button button-dark" href="inspector/">Inspectorへ進む <span>↗</span></a><a class="button" href="https://studiocalx.wordpress.com/contact/">診断後の改善相談について</a></div>
+<p class="guide-intro" style="margin-top:14px"><strong>診断機能は現在準備中です。</strong> 現段階のInspectorは画面の試作で、URLを入力しても実際の点数や診断結果は返りません。機能と安全性を確認してから公開します。</p>
+</div>
+<div class="guide-hero-art" aria-label="公開ページの簡易点検スコアのイメージ">
+<span class="art-label">CALX / INSPECTOR</span><strong class="art-score">?/100</strong><span class="art-foot">A transparent summary of public-page checks</span>
+</div>
+</section>
+
+<section class="guide-section">
+<div class="eyebrow">Four points of view</div>
+<h2>見た目だけでなく、<br>伝わり方と次の一歩も。</h2>
+<p class="guide-intro">派手な評価や難しい専門用語ではなく、訪問した人が必要な情報を見つけられるか、相談まで進みやすいかを確かめます。</p>
+<div class="guide-grid">
+<article class="guide-card"><span class="num">01 / EXPERIENCE</span><h3>デザイン・使いやすさ</h3><p>スマートフォン向けの基本設定、見出し、画像の代替情報などを確認します。</p></article>
+<article class="guide-card"><span class="num">02 / CONTENT</span><h3>情報設計・コンテンツ</h3><p>サービス、プロフィール、料金、よくある質問などへの案内を探します。</p></article>
+<article class="guide-card"><span class="num">03 / MARKETING</span><h3>集客・マーケティング</h3><p>検索や共有に使われるページ情報と、誰に何を伝えるかの手がかりを見ます。</p></article>
+<article class="guide-card"><span class="num">04 / ACTION</span><h3>問い合わせ・行動導線</h3><p>相談・予約方法が見つかるか、次の行動が分かるかを確かめます。</p></article>
+</div>
+</section>
+
+<section class="guide-section">
+<div class="eyebrow">How it works</div>
+<h2>URLを入れて、改善のヒントへ。</h2>
+<p class="guide-intro">診断機能の公開後は、以下の流れでご利用いただけます。実際の点検を始める前に、対象サイトの権限と公開ページ取得について確認いただきます。</p>
+<div class="flow" role="list" aria-label="診断の流れ">
+<div class="flow-step" role="listitem"><b>01 / URL</b><strong>サイトを入力</strong><p>ホームページのURLを入力します。</p></div>
+<div class="flow-step" role="listitem"><b>02 / CHECK</b><strong>公開範囲を点検</strong><p>ログイン不要のページを小さな範囲で確認します。</p></div>
+<div class="flow-step" role="listitem"><b>03 / REPORT</b><strong>点数と根拠を見る</strong><p>確認できた項目と、改善のヒントを分けてお伝えします。</p></div>
+<div class="flow-step" role="listitem"><b>04 / NEXT</b><strong>次の一歩を選ぶ</strong><p>必要な方はstudioCALXに改善を相談できます。</p></div>
+</div>
+<div class="score-note"><strong>点数は、公開情報で確認できた範囲の簡易スコアです。</strong>売上、アクセス数、検索順位、問い合わせの成果は分かりません。確認できない項目や事業に当てはまらない項目を、根拠なく減点することはありません。</div>
+</section>
+
+<section class="guide-section">
+<div class="eyebrow">Clear boundaries</div>
+<h2>分かることと、分からないこと。</h2>
+<div class="limits">
+<div><h3>公開ページから確認すること</h3><p>ページに表示された文章や見出し、リンク、基本的なHTML情報など。ログインや設定変更を行わず、フォームも送信しません。</p></div>
+<div><h3>外からは分からないこと</h3><p>アクセス解析、売上、問い合わせ件数、検索順位、顧客の満足度など。診断結果から推測して断定することはありません。</p></div>
+</div>
+</section>
+
+<section class="guide-final">
+<div class="eyebrow" style="justify-content:center">Start with your website</div>
+<h2>まずは、あなたのサイトを<br>見せてください。</h2>
+<p>点検できる内容を確認し、公開ページから分かる範囲で改善のヒントを探します。</p>
+<div class="guide-cta-row" style="justify-content:center"><a class="button button-acid" href="inspector/">無料オンライン診断へ <span>↗</span></a></div>
+</section>
+</main>
+<footer class="site-footer"><div class="wrap footer-inner"><a class="brand" href="index.html"><span class="brand-mark">c.</span><span>studioCALX<small>AI × WEB × IMPACT</small></span></a><div class="footer-links"><a href="inspector/">Website Inspector</a><a href="https://studiocalx.wordpress.com/">WP Edition ↗</a><a href="https://studiocalx.wordpress.com/contact/">改善相談</a></div></div></footer>
+</body>
+</html>

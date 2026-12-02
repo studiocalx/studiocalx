@@ -6,15 +6,17 @@ This document defines the first usable diagnostic layer. It deliberately avoids 
 
 ## Product rule
 
-The first release is an evidence-led inspection, not an AI-generated judgement score. Each finding must show:
+The first release is an evidence-led inspection. A provisional checklist score may be shown only under the rules in SCORING_MODEL.md and only after its calibration gate passes. It summarizes observable checks; it is not an AI judgement of the business or a prediction of outcomes.
+
+Each finding must show:
 - what was observed;
 - where it was observed (page URL and relevant element/text);
-- why it matters to a visitor or site operator;
+- why it may matter to a visitor or site operator;
 - a practical improvement;
 - priority and confidence;
 - whether the finding is a direct observation or an interpretation.
 
-Do not display a single overall score until the checks have been tested against varied real sites and calibrated. A numeric score can create false precision.
+Never score an interpretation. Keep observations, interpretations, and unknowns visibly separate.
 
 ## Crawl boundary
 

@@ -1,0 +1,14 @@
+name = "studiocalx-inspector"
+main = "index.js"
+compatibility_date = "2026-12-02"
+compatibility_flags = ["global_fetch_strictly_public"]
+workers_dev = false
+preview_urls = false
+
+[[ratelimits]]
+name = "INSPECTOR_RATE_LIMITER"
+namespace_id = "98472001"
+
+[ratelimits.simple]
+limit = 3
+period = 60
