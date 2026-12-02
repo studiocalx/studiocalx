@@ -204,9 +204,6 @@
   reportBox.append(actions);
   reportBox.hidden=false;
  };
- const sync=()=>{start.disabled=!(consent.checked && url.value.trim());};
- consent.addEventListener('change',sync);
- url.addEventListener('input',sync);
  form.addEventListener('submit',async event=>{
   event.preventDefault();
   notice.classList.remove('show');
