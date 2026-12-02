@@ -453,7 +453,7 @@ function contactWithinTwoClicks(pages, rootOrigin) {
   return null;
 }
 
-function buildChecks(pages, rootUrl, allLinks) {
+function buildChecks(pages, rootUrl, allLinks, reachableUrls) {
   const home = pages[0];
   const design = "design-usability";
   const information = "information-content";
@@ -482,7 +482,15 @@ function buildChecks(pages, rootUrl, allLinks) {
   checks.push(record("faq-guide-route", information, guideLink ? "confirmed" : "needs-review", guideLink?.page || home.url, "a[href]", guideLink ? { href: guideLink.url.href, text: guideLink.text } : null));
   checks.push(record("price-route", information, priceLink ? "confirmed" : "unverified", priceLink?.page || home.url, "a[href]", priceLink ? { href: priceLink.url.href, text: priceLink.text } : null, priceLink ? null : "料金公開が事業に適しているか、公開HTMLだけでは判断できないため除外しました。"));
   const keyRoutes = [identityLink, serviceLink, guideLink, priceLink].filter(Boolean);
-  checks.push(record("key-page-reachability", information, keyRoutes.length ? "confirmed" : "needs-review", keyRoutes[0]?.page || home.url, "same-origin navigation links", keyRoutes.map((link) => link.url.href)));
+  const reachableKeyRoutes = keyRoutes.filter((link) => reachableUrls.has(link.url.href));
+  checks.push(record(
+    "key-page-reachability",
+    information,
+    reachableKeyRoutes.length ? "confirmed" : "needs-review",
+    reachableKeyRoutes[0]?.url.href || home.url,
+    "retrieved same-origin pages linked from the inspected site",
+    reachableKeyRoutes.map((link) => ({ url: link.url.href, linkedFrom: link.page })),
+  ));
 
   const descriptionOk = Boolean(home.description);
   const canonical = safeCanonical(home.canonical);
@@ -526,6 +534,19 @@ function pageLinks(pages, rootOrigin) {
   return links;
 }
 
+function skippedPageReason(error) {
+  const reasons = {
+    "page-too-large": "ページ容量の上限を超えました。",
+    timeout: "取得が時間内に完了しませんでした。",
+    unreachable: "ページに接続できませんでした。",
+    unavailable: "ページを取得できませんでした。",
+    "not-html": "HTMLページではありませんでした。",
+    "redirect-limit": "転送回数が上限を超えました。",
+    "redirect-blocked": "同じサイト内の安全な転送先を確認できませんでした。",
+  };
+  return reasons[error?.message] || "ページを取得できませんでした。";
+}
+
 async function inspectSite(inputUrl) {
   const initial = publicWebUrl(inputUrl);
   if (!initial) throw new Error("invalid-url");
@@ -534,6 +555,8 @@ async function inspectSite(inputUrl) {
   const rootOrigin = first.url.origin;
   const pages = [];
   const seen = new Set();
+  const reachableUrls = new Set([initial.href, first.url.href]);
+  const skippedPages = [];
 
   const parseResult = async (result) => {
     const extractor = makePageExtractor(result.url.href, result.robotsHeader);
@@ -556,21 +579,32 @@ async function inspectSite(inputUrl) {
     pageAttempts += 1;
     try {
       const result = await fetchPublicHtml(next.url, trustedHostname);
-      if (result.url.origin !== rootOrigin) continue;
+      if (result.url.origin !== rootOrigin) {
+        skippedPages.push({
+          url: next.url.href,
+          reason: "別のサイトへ転送されたため取得しませんでした。",
+        });
+        continue;
+      }
       await parseResult(result);
+      reachableUrls.add(next.url.href);
+      reachableUrls.add(result.url.href);
       for (const link of discoverableLinks(pages[pages.length - 1], rootOrigin)) {
         if (!seen.has(link.url.href) && relevance(link) > 0 && !queue.some((item) => item.url.href === link.url.href)) {
           queue.push(link);
         }
       }
       queue.sort((a, b) => relevance(b) - relevance(a));
-    } catch {
-      // A skipped or unavailable page is not treated as a failed score check.
+    } catch (error) {
+      skippedPages.push({
+        url: next.url.href,
+        reason: skippedPageReason(error),
+      });
     }
   }
 
   const links = pageLinks(pages, rootOrigin);
-  const checks = buildChecks(pages, initial.href, links);
+  const checks = buildChecks(pages, initial.href, links, reachableUrls);
   const score = calculateInspectorScore(checks);
   return {
     inspectedAt: new Date().toISOString(),
@@ -582,6 +616,7 @@ async function inspectSite(inputUrl) {
       linksFound: page.links.length,
       formsFound: page.forms,
     })),
+    skippedPages,
     score,
     limitations: [
       "公開HTMLを対象にした簡易点検です。画面の実際の見え方、アクセス解析、売上、検索順位、問い合わせ成果は確認できません。",
