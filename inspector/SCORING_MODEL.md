@@ -66,13 +66,13 @@ These are page-level publishing signals only. They do not predict or prove ranki
 
 | Check | 5 points when | 0 points when |
 |---|---|---|
-| Contact route | A same-origin contact/reservation/application route or a mailto:/tel: link is present | No contact route is found in the permitted page set |
+| Contact route | A mailto:/tel: link is present, a form is retrieved, or a same-origin contact/reservation/application page was successfully retrieved | No contact route or method is found in the permitted page set |
 | Direct contact method | Retrieved HTML includes a mailto:, tel:, or form element | None is found |
 | Action wording | A visible action link/button names a concrete next action (for example, contact, reserve, request a quote) | Retrieved action links are only generic labels or no action link is found |
-| Contact reachability | A contact route is reachable from the homepage within two same-origin clicks | No route is found within that limit |
+| Contact reachability | A contact method is present on the homepage, or a same-origin path is successfully retrieved within two clicks | No route is found within that limit; if a candidate route exists but its page was not retrieved, mark unverified and exclude it |
 | Reassurance route | A linked FAQ, process, pricing, privacy, access, or profile route is present before/alongside the contact path | No such route is found in the inspected pages |
 
-Never submit forms, inspect private inboxes, or claim the path converts visitors.
+A linked same-origin contact URL is evidence that a route is offered, but does not prove the destination works. If its target page was not successfully retrieved, keep route status distinct from endpoint reachability; do not treat the path as a confirmed contact method. Mark destination-dependent checks unverified when the page is missing from the retrieved set. Never submit forms, inspect private inboxes, or claim the path converts visitors.
 
 ## Evidence and exclusions
 
