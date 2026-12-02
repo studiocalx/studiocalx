@@ -4,6 +4,7 @@ const MAX_REQUEST_BYTES = 4096;
 const MAX_PAGE_BYTES = 512 * 1024;
 const MAX_PAGE_COUNT = 5;
 const FETCH_TIMEOUT_MS = 9000;
+const MAX_SCAN_TIME_MS = 25000;
 const MAX_REDIRECTS = 3;
 const MAX_TEXT_CHARS = 12000;
 const ALLOWED_ORIGIN = "https://studiocalx.pages.dev";
@@ -120,6 +121,7 @@ function safeRedirectUrl(location, currentUrl, trustedHostname) {
   }
   const safe = publicWebUrl(next.href);
   if (!safe || safe.hostname.toLowerCase() !== trustedHostname) return null;
+  if (currentUrl.protocol === "https:" && safe.protocol !== "https:") return null;
   return safe;
 }
 
@@ -158,11 +160,13 @@ async function readLimited(response) {
   return bytes;
 }
 
-async function fetchPublicHtml(initialUrl, trustedHostname) {
+async function fetchPublicHtml(initialUrl, trustedHostname, deadline) {
   let current = initialUrl;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) throw new Error("timeout");
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    const timeout = setTimeout(() => controller.abort(), Math.min(FETCH_TIMEOUT_MS, remainingMs));
     try {
       const response = await fetch(current.href, {
         method: "GET",
@@ -551,7 +555,8 @@ async function inspectSite(inputUrl) {
   const initial = publicWebUrl(inputUrl);
   if (!initial) throw new Error("invalid-url");
   const trustedHostname = initial.hostname.toLowerCase().replace(/\.$/, "");
-  const first = await fetchPublicHtml(initial, trustedHostname);
+  const scanDeadline = Date.now() + MAX_SCAN_TIME_MS;
+  const first = await fetchPublicHtml(initial, trustedHostname, scanDeadline);
   const rootOrigin = first.url.origin;
   const pages = [];
   const seen = new Set();
@@ -578,7 +583,7 @@ async function inspectSite(inputUrl) {
     attempted.add(next.url.href);
     pageAttempts += 1;
     try {
-      const result = await fetchPublicHtml(next.url, trustedHostname);
+      const result = await fetchPublicHtml(next.url, trustedHostname, scanDeadline);
       if (result.url.origin !== rootOrigin) {
         skippedPages.push({
           url: next.url.href,
@@ -600,6 +605,7 @@ async function inspectSite(inputUrl) {
         url: next.url.href,
         reason: skippedPageReason(error),
       });
+      if (Date.now() >= scanDeadline) break;
     }
   }
 
@@ -622,6 +628,7 @@ async function inspectSite(inputUrl) {
       "公開HTMLを対象にした簡易点検です。画面の実際の見え方、アクセス解析、売上、検索順位、問い合わせ成果は確認できません。",
       "取得できなかったページは採点対象から除外しています。料金情報が必要な事業かどうかも、公開情報だけでは判断しません。",
       "点数は試作段階のチェックリスト集計で、事業やホームページ全体の評価ではありません。",
+      ...(Date.now() >= scanDeadline ? ["安全上の時間上限に達したため、残りのページは取得していません。"] : []),
     ],
   };
 }
