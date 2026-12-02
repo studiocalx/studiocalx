@@ -22,6 +22,23 @@ const ROUTES = {
   generic: /こちら|詳しく|詳細|click here|read more|more/i,
 };
 
+// Legal/terms pages are not service-detail routes, even when their titles
+// contain words such as "Service" (for example "Terms of Service").
+const LEGAL_ROUTE = /terms|tos|privacy|policy|利用規約|規約|約款|個人情報/i;
+
+// A form counts as an inquiry form only when its purpose is plausibly an
+// inquiry: it carries a free-text message field, or it belongs to a contact
+// route (its action or its page URL matches the contact pattern). Search,
+// login (password field), and other utility forms never count.
+function isInquiryForm(form, pageUrl) {
+  if (!form || form.hasPassword) return false;
+  if ((form.role || "").toLowerCase() === "search") return false;
+  if (form.hasTextarea) return true;
+  if (form.action && ROUTES.contact.test(form.action)) return true;
+  if (pageUrl && ROUTES.contact.test(pageUrl)) return true;
+  return false;
+}
+
 function constantTimeEqual(left, right) {
   if (typeof left !== "string" || typeof right !== "string" || left.length !== right.length) return false;
   let difference = 0;
@@ -241,10 +258,12 @@ function makePageExtractor(pageUrl, robotsHeader) {
     imagesMissingAlt: 0,
     links: [],
     forms: 0,
+    inquiryForms: 0,
     text: "",
   };
   let activeHeading = null;
   let activeAnchor = null;
+  let activeForm = null;
   const headingHandler = {
     element(element) {
       activeHeading = {
@@ -326,8 +345,31 @@ function makePageExtractor(pageUrl, robotsHeader) {
       },
     })
     .on("form", {
-      element() {
+      element(element) {
         page.forms += 1;
+        const form = {
+          action: (element.getAttribute("action") || "").slice(0, 2048),
+          role: element.getAttribute("role") || "",
+          hasTextarea: false,
+          hasPassword: false,
+        };
+        activeForm = form;
+        element.onEndTag(() => {
+          if (isInquiryForm(form, pageUrl)) page.inquiryForms += 1;
+          if (activeForm === form) activeForm = null;
+        });
+      },
+    })
+    .on("input", {
+      element(element) {
+        if (!activeForm) return;
+        const type = (element.getAttribute("type") || "").toLowerCase();
+        if (type === "password") activeForm.hasPassword = true;
+      },
+    })
+    .on("textarea", {
+      element() {
+        if (activeForm) activeForm.hasTextarea = true;
       },
     })
     .on("body", {
@@ -398,15 +440,20 @@ function discoverableLinks(page, rootOrigin) {
 function relevance(link) {
   const value = link.text + " " + link.url.pathname;
   if (ROUTES.contact.test(value)) return 100;
-  if (ROUTES.services.test(value)) return 80;
+  if (ROUTES.services.test(value) && !LEGAL_ROUTE.test(value)) return 80;
   if (ROUTES.identity.test(value)) return 70;
   if (ROUTES.guide.test(value)) return 60;
   if (ROUTES.price.test(value)) return 50;
   return 0;
 }
 
-function valueForRoute(links, regex) {
-  return links.find((link) => regex.test(link.text + " " + link.url.pathname)) || null;
+function valueForRoute(links, regex, exclude = null) {
+  return links.find((link) => {
+    const value = link.text + " " + link.url.pathname;
+    if (!regex.test(value)) return false;
+    if (exclude && exclude.test(value)) return false;
+    return true;
+  }) || null;
 }
 
 function record(id, domain, status, page, selector, value, reason = null) {
@@ -442,8 +489,8 @@ function contactWithinTwoClicks(pages, rootOrigin, reachableUrls) {
     seen.add(current.url);
     const page = byUrl.get(current.url);
     if (!page) continue;
-    if (page.forms > 0) {
-      return { href: page.url, text: "公開ページにフォーム要素を確認", depth: current.depth };
+    if (page.inquiryForms > 0) {
+      return { href: page.url, text: "公開ページに問い合わせフォーム要素を確認", depth: current.depth };
     }
 
     for (const link of page.links) {
@@ -489,7 +536,7 @@ function buildChecks(pages, rootUrl, allLinks, reachableUrls) {
   }
 
   const identityLink = valueForRoute(allLinks, ROUTES.identity);
-  const serviceLink = valueForRoute(allLinks, ROUTES.services);
+  const serviceLink = valueForRoute(allLinks, ROUTES.services, LEGAL_ROUTE);
   const guideLink = valueForRoute(allLinks, ROUTES.guide);
   const priceLink = valueForRoute(allLinks, ROUTES.price);
   checks.push(record("business-identity-route", information, identityLink ? "confirmed" : "needs-review", identityLink?.page || home.url, "a[href]", identityLink ? { href: identityLink.url.href, text: identityLink.text } : null));
@@ -527,9 +574,9 @@ function buildChecks(pages, rootUrl, allLinks, reachableUrls) {
   const contact = valueForRoute(allLinks, ROUTES.contact);
   const directContact = pages.flatMap((page) => page.links.map((link) => ({ ...link, page: page.url })))
     .find((link) => /^(?:mailto:|tel:)/i.test(link.href)) || null;
-  const formPage = pages.find((page) => page.forms > 0) || null;
+  const formPage = pages.find((page) => page.inquiryForms > 0) || null;
   const formFound = Boolean(formPage);
-  const directMethod = directContact || (formFound ? { href: null, text: "公開ページにフォーム要素を確認", page: formPage.url } : null);
+  const directMethod = directContact || (formFound ? { href: null, text: "公開ページに問い合わせフォーム要素を確認", page: formPage.url } : null);
   const actionLink = allLinks.find((link) => isActionText(link.text));
   const rootOrigin = new URL(home.url).origin;
   const contactPath = contactWithinTwoClicks(pages, rootOrigin, reachableUrls);
@@ -542,7 +589,7 @@ function buildChecks(pages, rootUrl, allLinks, reachableUrls) {
     contactRouteStatus,
     contact?.page || directContact?.page || formPage?.url || home.url,
     "a[href] / form",
-    contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.href, text: directContact.text } : formPage ? { page: formPage.url, text: "公開ページにフォーム要素を確認" } : null,
+    contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.href, text: directContact.text } : formPage ? { page: formPage.url, text: "公開ページに問い合わせフォーム要素を確認" } : null,
     contactRouteStatus === "unverified" ? "問い合わせ先候補のページを取得できず、到達性を確認できませんでした。" : null,
   ));
   const contactRouteUnverified = Boolean(contact && !reachableUrls.has(contact.url.href));
