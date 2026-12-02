@@ -40,8 +40,13 @@ function json(data, status = 200) {
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get("origin");
   const requestOrigin = new URL(request.url).origin;
-  if (origin && origin !== requestOrigin) {
+  if (origin !== requestOrigin) {
     return json({ error: "origin-not-allowed" }, 403);
+  }
+
+  const mediaType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (mediaType !== "application/json") {
+    return json({ error: "json-required" }, 415);
   }
 
   if (env.INSPECTOR_ENABLED !== "true") {
