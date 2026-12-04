@@ -174,9 +174,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <div class="flex items-center gap-gutter-md">
           <!-- COMPONENT: button-primary -->
-          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="openReservationModal()" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
-            <span class="font-label text-label-lg" data-design-text-token="label-lg">席を予約する</span>
-          </button>
+          
         </div>
       </div>
     </header>
@@ -201,9 +199,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </p>
             <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-sm">
               <!-- COMPONENT: button-primary -->
-              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="openReservationModal()" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
-                <span class="font-label text-label-lg" data-design-text-token="label-lg">席を予約する</span>
-              </button>
+              
               <!-- COMPONENT: button-secondary -->
               <a href="#first-time" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded border border-light-outline bg-transparent text-light-primary hover:bg-light-surface-container transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
                 <span class="font-label text-label-lg" data-design-text-token="label-lg">初めての方へ</span>
@@ -535,13 +531,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             今宵、扉の向こうでお待ちしています。
           </h2>
           <p class="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-prose" data-design-text-token="body-lg">
-            お席のご予約はWebフォームまたはお電話にて承ります。当日の空席状況もお気軽にお問い合わせください。
+            お席のご予約はお電話にて承ります。当日の空席状況もお気軽にお問い合わせください。
           </p>
           <div class="flex flex-wrap items-center justify-center gap-gutter-md pt-gutter-sm">
             <!-- COMPONENT: button-primary -->
-            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="openReservationModal()" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
-              <span class="font-label text-label-lg" data-design-text-token="label-lg">Webで席を予約する</span>
-            </button>
+            
 
             <!-- COMPONENT: button-with-icon -->
             <a href="tel:0300000000" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded border border-light-outline bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
@@ -568,98 +562,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   </div>
 
-  <!-- Reservation Modal -->
-  <div id="reservation-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-light-scrim/50 p-page-margin" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded max-w-md w-full p-6 md:p-8 flex flex-col gap-gutter-lg">
-      <div class="flex items-start justify-between gap-4">
-        <div class="flex flex-col gap-1">
-          <h3 id="modal-title" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
-            お席のご予約
-          </h3>
-          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
-            ご希望の日時と人数をお選びください（デモフォーム）。
-          </p>
-        </div>
-        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="closeReservationModal()" aria-label="閉じる" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change">
-          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
-        </button>
-      </div>
+  
+  
 
-      <form id="reservation-form" onsubmit="submitReservation(event)" class="flex flex-col gap-gutter-md">
-        <div class="flex flex-col gap-1.5">
-          <label for="res-date" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">ご来店日</label>
-          <input id="res-date" type="date" required class="rounded border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-light-primary">
-        </div>
-        <div class="grid grid-cols-2 gap-gutter-md">
-          <div class="flex flex-col gap-1.5">
-            <label for="res-time" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">ご希望時間</label>
-            <select id="res-time" class="rounded border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-light-primary">
-              <option>18:00</option>
-              <option>19:30</option>
-              <option>21:00</option>
-              <option>22:30</option>
-            </select>
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <label for="res-guests" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">人数</label>
-            <select id="res-guests" class="rounded border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-light-primary">
-              <option>1名様</option>
-              <option>2名様</option>
-              <option>3名様</option>
-              <option>4名様</option>
-            </select>
-          </div>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label for="res-name" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">お名前</label>
-          <input id="res-name" type="text" placeholder="例：山田 太郎" required class="rounded border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-light-primary">
-        </div>
-
-        <button type="submit" class="mt-2 inline-flex items-center justify-center px-6 py-3.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
-          <span class="font-label text-label-lg" data-design-text-token="label-lg">この内容で予約を確定する</span>
-        </button>
-      </form>
-
-      <div id="reservation-success" class="hidden flex-col items-center text-center gap-gutter-md py-4">
-        <span class="material-symbols-outlined text-headline-lg text-light-primary" aria-hidden="true">check_circle</span>
-        <p class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">ご予約を受け付けました（デモ）</p>
-        <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
-          お会いできるのを楽しみにお待ちしております。
-        </p>
-        <button type="button" onclick="closeReservationModal()" class="px-6 py-2.5 rounded border border-light-outline text-light-primary font-label text-label-lg hover:bg-light-surface-container">
-          閉じる
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    function openReservationModal() {
-      var modal = document.getElementById('reservation-modal');
-      var form = document.getElementById('reservation-form');
-      var success = document.getElementById('reservation-success');
-      form.classList.remove('hidden');
-      success.classList.add('hidden');
-      success.classList.remove('flex');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeReservationModal() {
-      var modal = document.getElementById('reservation-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function submitReservation(event) {
-      event.preventDefault();
-      var form = document.getElementById('reservation-form');
-      var success = document.getElementById('reservation-success');
-      form.classList.add('hidden');
-      success.classList.remove('hidden');
-      success.classList.add('flex');
-    }
-  </script>
+  
 
 
 <div style="background:#20211e;color:#c9c9c2;font-family:system-ui,sans-serif;font-size:12px;line-height:1.8;padding:22px 18px;text-align:center">BAR L'ÉTOILE は studioCALX のコンセプトデモです。実在の店舗ではなく、店舗名・住所・価格はすべてサンプルです。<br><a href="works.html" style="color:#d9fb54">制作サンプル一覧（WORKS）へ</a> ／ <a href="pricing.html" style="color:#d9fb54">料金プランを見る</a></div>
