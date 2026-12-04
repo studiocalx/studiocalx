@@ -1,0 +1,81 @@
+/* studioCALX demo base — shared by all concept demo sites.
+   Tokens match the official site (assets/style.css). Light backgrounds only:
+   demos are shown to clients on their own screens, where dark themes read poorly. */
+:root{
+  --paper:#f6f5ef; --ink:#20211e; --muted:#6d6e64; --line:#d9d9d0;
+  --acid:#d9fb54; --white:#fffef9; --orange:#ff6a3d; --blue:#c9dfff;
+  --olive:#394026; --ease:cubic-bezier(.22,.8,.25,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:Manrope,"Noto Sans JP",sans-serif;font-size:15px;line-height:1.8;
+  -webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+img,svg{max-width:100%}
+.wrap{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+.mono{font-family:"DM Mono",monospace;letter-spacing:.08em;text-transform:uppercase;font-size:11px}
+.eyebrow{display:flex;align-items:center;gap:10px;color:var(--muted);
+  font-family:"DM Mono",monospace;letter-spacing:.08em;text-transform:uppercase;font-size:11px}
+.eyebrow:before{content:"";width:22px;height:1px;background:currentColor}
+
+/* plan badge — every demo states which plan it samples */
+.demo-badge{position:sticky;top:0;z-index:40;background:var(--ink);color:var(--paper);
+  font-size:11.5px;padding:8px 0}
+.demo-badge .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.demo-badge b{color:var(--acid);font-weight:700}
+.demo-badge a{text-decoration:underline;text-underline-offset:3px}
+
+.demo-header{padding:20px 0;border-bottom:1px solid var(--line);
+  background:rgba(246,245,239,.94)}
+.demo-header .wrap{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.demo-brand{font-size:19px;font-weight:800;letter-spacing:-.03em}
+.demo-brand small{display:block;font-family:"DM Mono",monospace;font-size:10px;
+  letter-spacing:.14em;color:var(--muted);font-weight:400}
+.demo-nav{display:flex;gap:22px;font-size:12.5px;color:#56574f}
+.demo-nav a:hover{color:var(--ink)}
+@media(max-width:640px){.demo-nav{display:none}}
+
+.demo-hero{padding:clamp(52px,8vw,96px) 0 56px}
+.demo-hero h1{font-size:clamp(34px,5.6vw,58px);line-height:1.18;letter-spacing:-.04em;margin:18px 0 20px}
+.demo-hero .lede{max-width:560px;color:#5e5f57;font-size:15.5px;line-height:1.95}
+.demo-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--ink);
+  border-radius:100px;padding:12px 22px;font-size:12.5px;font-weight:700;
+  transition:background .25s,color .25s,transform .25s}
+.btn:hover{background:var(--ink);color:var(--white);transform:translateY(-2px)}
+.btn-acid{background:var(--acid);border-color:var(--acid)}
+.btn-acid:hover{background:var(--ink);border-color:var(--ink)}
+
+.demo-visual{border:1px solid var(--line);background:var(--white);
+  min-height:300px;display:grid;place-items:center;position:relative;overflow:hidden}
+.demo-visual .visual-word{font-size:clamp(38px,6.5vw,72px);font-weight:800;
+  letter-spacing:-.08em;line-height:.9;text-align:center}
+.demo-visual .visual-cap{position:absolute;left:16px;bottom:12px;
+  font-family:"DM Mono",monospace;font-size:10px;color:var(--muted)}
+
+.section{padding:clamp(56px,8vw,92px) 0}
+.section + .section{border-top:1px solid var(--line)}
+.section h2{font-size:clamp(26px,3.6vw,38px);letter-spacing:-.05em;line-height:1.2;margin:14px 0 18px}
+.section .intro{max-width:620px;color:#5e5f57}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:34px}
+@media(max-width:820px){.cards{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);background:var(--white);padding:24px}
+.card h3{font-size:17px;margin:0 0 8px;letter-spacing:-.03em}
+.card p{font-size:13px;color:var(--muted);margin:0}
+.card .price{font-family:"DM Mono",monospace;font-size:13px;margin-top:14px;color:var(--ink)}
+
+.info-table{width:100%;border-collapse:collapse;margin-top:26px;font-size:13.5px}
+.info-table th,.info-table td{border-top:1px solid var(--line);padding:13px 10px;text-align:left;vertical-align:top}
+.info-table th{width:130px;font-family:"DM Mono",monospace;font-size:11px;
+  letter-spacing:.08em;color:var(--muted);font-weight:400;padding-top:16px}
+.info-table tr:last-child th,.info-table tr:last-child td{border-bottom:1px solid var(--line)}
+
+.cta-band{background:var(--acid);padding:clamp(44px,7vw,72px) 0}
+.cta-band h2{font-size:clamp(26px,4vw,40px);letter-spacing:-.05em;margin:12px 0 10px}
+.cta-band p{color:#45462f;max-width:560px;margin:0 0 24px}
+
+.demo-footer{border-top:1px solid var(--line);padding:28px 0 34px;font-size:12px;color:var(--muted)}
+.demo-footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.demo-note{font-size:11px;color:var(--muted);border-top:1px dashed var(--line);
+  padding-top:14px;margin-top:16px}

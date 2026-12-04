@@ -1,400 +1,233 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>XAVIER MEDICAL CLINIC | 次世代の精密医療・美容皮膚科</title>
-  <meta name="description" content="大胆なアプローチで、医療の未来を再定義する。">
-
-  <!-- Google Fonts: Montserrat & Noto Sans JP -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-
-  <style>
-    :root {
-      --bg-dark: #0a1118;        /* 深海のディープネイビー */
-      --bg-light: #f4f7f6;
-      --text-dark: #111820;
-      --text-light: #ffffff;
-      --accent-emerald: #00e6a8; /* 先進性を象徴するエメラルド */
-      --accent-cyan: #00b4d8;
-      --font-en: 'Montserrat', sans-serif;
-      --font-ja: 'Noto Sans JP', sans-serif;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      background-color: var(--bg-light);
-      color: var(--text-dark);
-      font-family: var(--font-ja);
-      line-height: 1.7;
-      overflow-x: hidden;
-    }
-
-    /* スクロール連動アニメーション用クラス */
-    .reveal {
-      opacity: 0;
-      transform: translateY(50px);
-      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .reveal.active {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .reveal-left {
-      opacity: 0;
-      transform: translateX(-60px);
-      transition: opacity 0.8s ease, transform 0.8s ease;
-    }
-
-    .reveal-left.active {
-      opacity: 1;
-      transform: translateX(0);
-    }
-
-    /* HEADER */
-    .header {
-      position: fixed;
-      top: 0;
-      width: 100%;
-      padding: 1.5rem 3rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      z-index: 100;
-      mix-blend-mode: difference;
-    }
-
-    .brand-logo {
-      font-family: var(--font-en);
-      font-size: 1.4rem;
-      font-weight: 900;
-      letter-spacing: 0.15em;
-      color: #fff;
-      text-decoration: none;
-    }
-
-    /* HERO SECTION (KIC風 大胆タイポグラフィ) */
-    .hero {
-      position: relative;
-      min-height: 100vh;
-      background: var(--bg-dark);
-      color: var(--text-light);
-      display: flex;
-      align-items: center;
-      padding: 0 5vw;
-      overflow: hidden;
-    }
-
-    /* 斜めアクセント背景 */
-    .hero::before {
-      content: '';
-      position: absolute;
-      top: -20%;
-      right: -10%;
-      width: 65vw;
-      height: 140%;
-      background: linear-gradient(135deg, var(--accent-emerald) 0%, var(--accent-cyan) 100%);
-      transform: rotate(-12deg);
-      opacity: 0.85;
-      z-index: 1;
-    }
-
-    .hero-content {
-      position: relative;
-      z-index: 2;
-      max-width: 900px;
-    }
-
-    .hero-title-en {
-      font-family: var(--font-en);
-      font-size: clamp(3rem, 9vw, 7.5rem);
-      font-weight: 900;
-      line-height: 0.95;
-      letter-spacing: -0.02em;
-      margin-bottom: 2rem;
-      text-transform: uppercase;
-    }
-
-    .hero-title-ja {
-      font-size: clamp(1.2rem, 2.5vw, 2rem);
-      font-weight: 700;
-      margin-bottom: 1.5rem;
-      line-height: 1.4;
-    }
-
-    /* CONCEPT SECTION */
-    .concept {
-      padding: 10rem 5vw;
-      background: #fff;
-      position: relative;
-    }
-
-    .giant-text {
-      font-family: var(--font-en);
-      font-size: clamp(4rem, 12vw, 12rem);
-      font-weight: 900;
-      color: rgba(0, 0, 0, 0.03);
-      position: absolute;
-      top: 2rem;
-      left: 2vw;
-      pointer-events: none;
-      line-height: 0.8;
-    }
-
-    .concept-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 4rem;
-      align-items: center;
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-
-    @media (max-width: 800px) {
-      .concept-grid { grid-template-columns: 1fr; }
-    }
-
-    .concept-img {
-      width: 100%;
-      height: 500px;
-      object-fit: cover;
-      border-radius: 4px;
-      box-shadow: 20px 20px 0px var(--accent-emerald);
-    }
-
-    /* SERVICES (診療科目) */
-    .services {
-      padding: 8rem 5vw;
-      background: var(--bg-dark);
-      color: #fff;
-    }
-
-    .section-head {
-      margin-bottom: 5rem;
-    }
-
-    .section-tag {
-      font-family: var(--font-en);
-      color: var(--accent-emerald);
-      font-weight: 800;
-      letter-spacing: 0.2em;
-      font-size: 0.9rem;
-    }
-
-    .section-title {
-      font-size: clamp(2rem, 4vw, 3.5rem);
-      font-weight: 900;
-      font-family: var(--font-en);
-    }
-
-    .service-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 2.5rem;
-      max-width: 1300px;
-      margin: 0 auto;
-    }
-
-    .service-card {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 3rem 2rem;
-      position: relative;
-      transition: transform 0.4s ease, border-color 0.4s ease;
-    }
-
-    .service-card:hover {
-      transform: translateY(-10px);
-      border-color: var(--accent-emerald);
-    }
-
-    .service-num {
-      font-family: var(--font-en);
-      font-size: 3rem;
-      font-weight: 900;
-      color: var(--accent-emerald);
-      opacity: 0.5;
-      margin-bottom: 1rem;
-    }
-
-    /* 診療時間・アクセス */
-    .access-section {
-      padding: 8rem 5vw;
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-
-    .timetable {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 2rem;
-      background: #fff;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-    }
-
-    .timetable th, .timetable td {
-      border: 1px solid #e5e5e5;
-      padding: 1rem;
-      text-align: center;
-      font-size: 0.9rem;
-    }
-
-    .timetable th { background: var(--bg-dark); color: #fff; }
-
-    /* FLOATING BOOKING BAR (固定予約バー) */
-    .float-booking {
-      position: fixed;
-      bottom: 2rem;
-      right: 2rem;
-      display: flex;
-      gap: 1rem;
-      z-index: 200;
-    }
-
-    .btn-reserve {
-      background: var(--accent-emerald);
-      color: var(--text-dark);
-      padding: 1.2rem 2.5rem;
-      font-weight: 900;
-      font-family: var(--font-en);
-      text-decoration: none;
-      letter-spacing: 0.1em;
-      box-shadow: 0 10px 30px rgba(0, 230, 168, 0.4);
-      transition: transform 0.3s ease;
-    }
-
-    .btn-reserve:hover {
-      transform: scale(1.05);
-    }
-  </style>
-<meta name="robots" content="noindex,follow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XAVIER MEDICAL CLINIC | 大阪の美容皮膚科・皮膚科</title>
+<meta name="description" content="XAVIER MEDICAL CLINICは大阪市北区の美容皮膚科クリニック。診療内容と料金を明示し、医師が一人ひとりの肌の状態を確認してから施術をご案内します。ご予約はWeb・お電話で。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono&family=Manrope:wght@400;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/demo-base.css">
+<style>
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:5vw;align-items:center}
+  @media(max-width:820px){.hero-grid{grid-template-columns:1fr}}
+  .hero-visual{background:var(--blue)}
+  .price-list{display:grid;grid-template-columns:1fr 1fr;gap:8px 48px;margin-top:30px}
+  @media(max-width:820px){.price-list{grid-template-columns:1fr}}
+  .price-item{display:flex;justify-content:space-between;gap:16px;padding:13px 2px;border-bottom:1px solid var(--line)}
+  .price-item h3{font-size:15px;margin:0}
+  .price-item p{font-size:12px;color:var(--muted);margin:2px 0 0}
+  .price-item .price{font-family:"DM Mono",monospace;font-size:13px;white-space:nowrap;padding-top:4px}
+  .doctor{display:grid;grid-template-columns:.85fr 1.15fr;gap:5vw;align-items:center}
+  @media(max-width:820px){.doctor{grid-template-columns:1fr}}
+  .doctor-visual{background:var(--white);min-height:260px}
+  .doctor h3{font-size:22px;letter-spacing:-.03em;margin:10px 0 4px}
+  .doctor .role{font-family:"DM Mono",monospace;font-size:11px;letter-spacing:.08em;color:var(--muted)}
+  .doctor p{color:#5e5f57;font-size:14px}
+  .doctor ul{padding-left:18px;color:#5e5f57;font-size:13.5px;margin:14px 0 0}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:34px}
+  @media(max-width:820px){.steps{grid-template-columns:1fr 1fr}}
+  @media(max-width:520px){.steps{grid-template-columns:1fr}}
+  .step{border:1px solid var(--line);background:var(--white);padding:22px}
+  .step .num{font-family:"DM Mono",monospace;font-size:12px;color:var(--orange)}
+  .step h3{font-size:16px;margin:8px 0 6px}
+  .step p{font-size:12.5px;color:var(--muted);margin:0}
+  .faq{margin-top:26px}
+  .faq-item{border-top:1px solid var(--line);padding:18px 2px}
+  .faq-item:last-child{border-bottom:1px solid var(--line)}
+  .faq-item h3{font-size:15px;margin:0 0 6px}
+  .faq-item p{font-size:13.5px;color:#5e5f57;margin:0;max-width:760px}
+  .fineprint{font-size:11.5px;color:var(--muted);margin-top:18px;max-width:760px}
+</style>
 </head>
 <body>
 
-  <!-- HEADER -->
-  <header class="header">
-    <a href="#" class="brand-logo">XAVIER CLINIC</a>
-  </header>
-
-  <!-- HERO SECTION -->
-  <section class="hero">
-    <div class="hero-content">
-      <p class="hero-title-ja reveal">新次元の精密アプローチで、確かな医療体験を。</p>
-      <h1 class="hero-title-en reveal">REDEFINE<br>YOUR HEALTH<br>& BEAUTY.</h1>
-      <p class="reveal" style="max-width: 500px; opacity: 0.8;">エビデンスに基づく最新テクノロジーと、ホスピタリティの融合。従来の概念を超えるプライベート・クリニック。</p>
-    </div>
-  </section>
-
-  <!-- CONCEPT SECTION -->
-  <section class="concept">
-    <div class="giant-text">PHILOSOPHY</div>
-    <div class="concept-grid">
-      <div class="reveal-left">
-        <img src="https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=1000&q=80" alt="Clinic Interior" class="concept-img">
-      </div>
-      <div class="reveal">
-        <p class="section-tag">OUR VISION</p>
-        <h2 style="font-size: 2.2rem; font-weight: 900; margin: 1rem 0 1.5rem; line-height: 1.3;">
-          病を治すだけではない。<br>人生のパフォーマンスを最適化する。
-        </h2>
-        <p style="color: #666; margin-bottom: 1.5rem;">
-          当院では、短時間で精度の高い診断を可能にする先進医療機器を完備。一人ひとりのライフスタイルに寄添い、ストレスフリーな完全予約制空間を提供します。
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- SERVICES SECTION -->
-  <section class="services">
-    <div class="section-head reveal">
-      <p class="section-tag">MEDICAL DEPARTMENTS</p>
-      <h2 class="section-title">SPECIALIZED DEPARTMENTS</h2>
-    </div>
-
-    <div class="service-list">
-      <!-- Service 1 -->
-      <div class="service-card reveal">
-        <div class="service-num">01</div>
-        <h3 style="font-size: 1.4rem; margin-bottom: 1rem;">美容皮膚科・エイジングケア</h3>
-        <p style="font-size: 0.88rem; color: #aaa;">最新ピコレーザーやHIFUを用いた、肌質改善・エイジング予防のための集中的なアプローチ。</p>
-      </div>
-
-      <!-- Service 2 -->
-      <div class="service-card reveal">
-        <div class="service-num">02</div>
-        <h3 style="font-size: 1.4rem; margin-bottom: 1rem;">精密人間ドック・予防医療</h3>
-        <p style="font-size: 0.88rem; color: #aaa;">わずか数滴の血液から未病リスクを可視化する、次世代のゲノムスクリーニング。</p>
-      </div>
-
-      <!-- Service 3 -->
-      <div class="service-card reveal">
-        <div class="service-num">03</div>
-        <h3 style="font-size: 1.4rem; margin-bottom: 1rem;">再生医療・点滴療法</h3>
-        <p style="font-size: 0.88rem; color: #aaa;">高濃度ビタミンNMN点滴や幹細胞上清液による、細胞レベルからの疲労回復とアンチエイジング。</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ACCESS & TIMETABLE -->
-  <section class="access-section reveal">
-    <div class="section-head" style="text-align: center;">
-      <p class="section-tag">INFORMATION</p>
-      <h2 style="font-size: 2.2rem; font-weight: 900;">診療時間・アクセス</h2>
-    </div>
-
-    <table class="timetable">
-      <thead>
-        <tr>
-          <th>診療時間</th>
-          <th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th><th>日/祝</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>10:00 - 14:00</td>
-          <td>●</td><td>●</td><td>●</td><td>●</td><td>●</td><td>▲</td><td>×</td>
-        </tr>
-        <tr>
-          <td>15:30 - 20:00</td>
-          <td>●</td><td>●</td><td>●</td><td>●</td><td>●</td><td>×</td><td>×</td>
-        </tr>
-      </tbody>
-    </table>
-    <p style="font-size: 0.8rem; color: #888; margin-top: 0.8rem;">※土曜は14:00までの完全予約制。水曜午後は特別外来のみ。</p>
-  </section>
-
-  <!-- FLOATING RESERVATION BUTTON -->
-  <div class="float-booking">
-    <a href="#" class="btn-reserve" onclick="alert('デモ用：WEB予約画面へ遷移します')">WEB RESERVATION</a>
+<div class="demo-badge">
+  <div class="wrap">
+    <span>CONCEPT DEMO — <b>PLAN B</b>（CMS付き標準サイト）の制作サンプルです</span>
+    <a href="pricing.html">料金プランを見る →</a>
   </div>
+</div>
 
-  <!-- JAVASCRIPT FOR SCROLL INTERACTION -->
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      // スクロール検知Intersection Observer
-      const observerOptions = {
-        root: null,
-        rootMargin: '0px',
-        threshold: 0.15 // 要素が15%画面に入ったら発火
-      };
+<header class="demo-header">
+  <div class="wrap">
+    <a class="demo-brand" href="#">XAVIER<small>MEDICAL CLINIC</small></a>
+    <nav class="demo-nav">
+      <a href="#menu">診療案内</a>
+      <a href="#doctor">医師紹介</a>
+      <a href="#price">料金</a>
+      <a href="#flow">初めての方へ</a>
+      <a href="#info">アクセス</a>
+      <a href="#contact">ご予約</a>
+    </nav>
+  </div>
+</header>
 
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('active');
-          }
-        });
-      }, observerOptions);
+<section class="demo-hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">OSAKA — DERMATOLOGY &amp; AESTHETIC</p>
+      <h1>料金を明示し、<br>納得してから始める。</h1>
+      <p class="lede">XAVIER MEDICAL CLINICは、大阪市北区の美容皮膚科クリニックです。初回は医師の診察で肌の状態を確認し、必要な施術だけをご案内します。料金はこのページにすべて掲載しています。</p>
+      <div class="demo-actions">
+        <a class="btn btn-acid" href="#contact">Webで予約する</a>
+        <a class="btn" href="#price">料金を確認する</a>
+      </div>
+    </div>
+    <div class="demo-visual hero-visual">
+      <div class="visual-word">XAVIER</div>
+      <div class="visual-cap">IMAGE — 院内の様子（コンセプトビジュアル）</div>
+    </div>
+  </div>
+</section>
 
-      // アニメーション対象の全要素を監視
-      const revealElements = document.querySelectorAll('.reveal, .reveal-left');
-      revealElements.forEach(el => observer.observe(el));
-    });
-  </script>
+<section class="section" id="menu">
+  <div class="wrap">
+    <p class="eyebrow">MENU</p>
+    <h2>診療案内</h2>
+    <p class="intro">いずれの施術も、初回は医師の診察が先です。肌の状態によっては、施術をおすすめしない場合や、別の方法をご案内する場合があります。</p>
+    <div class="cards">
+      <div class="card">
+        <h3>医療レーザー脱毛</h3>
+        <p>部位ごとに回数の目安をご説明します。施術間隔や注意事項は診察時に確認します。</p>
+        <p class="price">両ワキ 1回 ¥8,800〜</p>
+      </div>
+      <div class="card">
+        <h3>シミ・くすみの相談</h3>
+        <p>レーザー治療や外用薬など、状態に合わせた方法を検討します。種類によって適した治療が異なります。</p>
+        <p class="price">診察・相談 ¥3,300</p>
+      </div>
+      <div class="card">
+        <h3>医療ピーリング</h3>
+        <p>肌の状態を確認しながら濃度を調整します。施術後の過ごし方もあわせてご案内します。</p>
+        <p class="price">1回 ¥11,000</p>
+      </div>
+      <div class="card">
+        <h3>ニキビ・肌荒れの相談</h3>
+        <p>保険診療の対象となる場合があります。まずは皮膚科として診察し、治療方針を相談します。</p>
+        <p class="price">保険診療／自費診療</p>
+      </div>
+      <div class="card">
+        <h3>点滴・注射</h3>
+        <p>成分と目的をご説明したうえで実施します。体調によっては当日実施できない場合があります。</p>
+        <p class="price">¥5,500〜</p>
+      </div>
+      <div class="card">
+        <h3>AGA・薄毛の相談</h3>
+        <p>内服薬を中心にご案内します。効果の現れ方には個人差があるため、定期的な診察を行います。</p>
+        <p class="price">初診 ¥5,500＋薬剤費</p>
+      </div>
+    </div>
+    <p class="fineprint">※表示はすべて税込です。施術の効果や経過には個人差があります。リスク・副作用については各施術の説明ページと診察時にご説明します。</p>
+  </div>
+</section>
+
+<section class="section" id="doctor">
+  <div class="wrap">
+    <p class="eyebrow">DOCTOR</p>
+    <h2>医師紹介</h2>
+    <div class="doctor" style="margin-top:26px">
+      <div class="demo-visual doctor-visual">
+        <div class="visual-word" style="font-size:clamp(30px,4.5vw,52px)">Dr. XAVIER</div>
+        <div class="visual-cap">IMAGE — 院長ポートレート（コンセプトビジュアル）</div>
+      </div>
+      <div>
+        <p class="role">DIRECTOR / DERMATOLOGIST</p>
+        <h3>院長　山田 太郎（サンプル）</h3>
+        <p>皮膚科診療に15年以上携わり、保険診療と自費診療の両方を担当してきました。当院では「必要な施術だけをご案内する」ことを方針とし、診察の場で料金とリスクを先にお伝えします。</p>
+        <ul>
+          <li>医学博士／皮膚科専門医（サンプルの経歴表記です）</li>
+          <li>大学病院皮膚科、都内美容皮膚科での勤務を経て開院</li>
+          <li>所属学会：日本皮膚科学会 ほか</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="price">
+  <div class="wrap">
+    <p class="eyebrow">PRICE</p>
+    <h2>料金の明示</h2>
+    <p class="intro">主な施術の料金です（税込）。コース契約の勧誘は行いません。見積もりが必要な場合は、診察後にお渡しする書面でご確認いただけます。</p>
+    <div class="price-list">
+      <div class="price-item"><div><h3>初診・カウンセリング</h3><p>医師による診察と施術のご説明</p></div><span class="price">¥3,300</span></div>
+      <div class="price-item"><div><h3>再診</h3><p>経過確認の診察</p></div><span class="price">¥1,100</span></div>
+      <div class="price-item"><div><h3>医療レーザー脱毛（両ワキ）</h3><p>1回あたり。回数の目安は診察時に</p></div><span class="price">¥8,800</span></div>
+      <div class="price-item"><div><h3>医療レーザー脱毛（ひじ下）</h3><p>1回あたり</p></div><span class="price">¥19,800</span></div>
+      <div class="price-item"><div><h3>レーザートーニング</h3><p>1回あたり。適応は診察で判断します</p></div><span class="price">¥16,500</span></div>
+      <div class="price-item"><div><h3>医療ピーリング</h3><p>1回あたり</p></div><span class="price">¥11,000</span></div>
+      <div class="price-item"><div><h3>美容点滴</h3><p>成分により異なります</p></div><span class="price">¥5,500〜</span></div>
+      <div class="price-item"><div><h3>AGA内服薬</h3><p>1か月分。別途、初診料・再診料</p></div><span class="price">¥7,700〜</span></div>
+    </div>
+    <p class="fineprint">※自由診療の料金です。公的医療保険は適用されません（保険診療の対象となる疾患を除きます）。お支払いは現金・クレジットカードに対応しています。</p>
+  </div>
+</section>
+
+<section class="section" id="flow">
+  <div class="wrap">
+    <p class="eyebrow">FIRST VISIT</p>
+    <h2>初めての方へ</h2>
+    <p class="intro">初回の流れです。診察の結果、施術をしないという選択も含めてご相談ください。その場合も診察料のみで終了できます。</p>
+    <div class="steps">
+      <div class="step"><span class="num">STEP 01</span><h3>ご予約</h3><p>Webフォームまたはお電話で。ご相談内容を簡単にお選びください。</p></div>
+      <div class="step"><span class="num">STEP 02</span><h3>受付・問診</h3><p>保険証（保険診療の場合）と問診票のご記入をお願いします。</p></div>
+      <div class="step"><span class="num">STEP 03</span><h3>医師の診察</h3><p>肌の状態を確認し、施術の内容・料金・リスクをご説明します。</p></div>
+      <div class="step"><span class="num">STEP 04</span><h3>施術・お会計</h3><p>ご納得いただいた場合のみ施術へ。次回の目安もご案内します。</p></div>
+    </div>
+    <div class="faq">
+      <div class="faq-item">
+        <h3>Q. カウンセリングだけでも大丈夫ですか？</h3>
+        <p>はい。診察とご相談のみで終了できます。施術を受けるかどうかは、ご説明を聞いたあとにお決めください。</p>
+      </div>
+      <div class="faq-item">
+        <h3>Q. 当日に施術を受けられますか？</h3>
+        <p>施術の種類と予約状況によります。診察の結果、後日をおすすめする場合もあります。</p>
+      </div>
+      <div class="faq-item">
+        <h3>Q. 支払い方法を教えてください。</h3>
+        <p>現金と主要クレジットカードに対応しています。医療ローンの取り扱いはありません。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="info">
+  <div class="wrap">
+    <p class="eyebrow">INFORMATION</p>
+    <h2>クリニック情報</h2>
+    <table class="info-table">
+      <tr><th>ADDRESS</th><td>大阪市北区梅田2-4-5（サンプル住所）</td></tr>
+      <tr><th>HOURS</th><td>月・水・金 10:00–19:00／土 10:00–17:00（完全予約制）</td></tr>
+      <tr><th>CLOSED</th><td>火・木・日・祝日</td></tr>
+      <tr><th>TEL</th><td>06-0000-0000（サンプル）</td></tr>
+      <tr><th>ACCESS</th><td>JR「大阪」駅 徒歩6分／地下鉄四つ橋線「西梅田」駅 徒歩3分</td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="cta-band" id="contact">
+  <div class="wrap">
+    <p class="eyebrow">RESERVATION</p>
+    <h2>ご予約はWeb・お電話で。</h2>
+    <p>完全予約制です。初回は「初診・カウンセリング」をお選びください。当日のご予約はお電話が確実です。</p>
+    <div class="demo-actions" style="margin-top:0">
+      <a class="btn" href="#" style="background:var(--ink);color:var(--white)">予約フォームへ</a>
+      <a class="btn" href="#">06-0000-0000（サンプル）</a>
+    </div>
+  </div>
+</section>
+
+<footer class="demo-footer">
+  <div class="wrap">
+    <span>XAVIER MEDICAL CLINIC</span>
+    <span>© XAVIER MEDICAL CLINIC</span>
+  </div>
+  <div class="wrap">
+    <p class="demo-note">※このページは studioCALX の制作サンプル（コンセプトデモ）です。実在の施設ではありません。 <a href="works.html" style="text-decoration:underline">他のサンプルを見る</a></p>
+  </div>
+</footer>
+
 </body>
 </html>
