@@ -1,7 +1,7 @@
 import { calculateInspectorScore } from "../inspector/scoring.js";
 
 const MAX_REQUEST_BYTES = 4096;
-const MAX_PAGE_BYTES = 512 * 1024;
+const MAX_PAGE_BYTES = 2 * 1024 * 1024;
 const MAX_PAGE_COUNT = 5;
 const FETCH_TIMEOUT_MS = 9000;
 const MAX_SCAN_TIME_MS = 25000;
