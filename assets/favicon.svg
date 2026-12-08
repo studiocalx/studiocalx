@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>studioCALX</title>
+  <!-- ロゴの丸にc.マーク：acidライムの円に墨色のc -->
+  <circle cx="32" cy="32" r="32" fill="#d9fb54"/>
+  <path d="M 41.0 42.7 A 14 14 0 1 1 41.0 21.3" fill="none" stroke="#20211e" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="49" cy="45" r="3.2" fill="#20211e"/>
+</svg>
