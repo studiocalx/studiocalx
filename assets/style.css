@@ -65,6 +65,11 @@ body{font-size:16px;line-height:1.85}
 .visual-estate:after{content:"";position:absolute;width:38%;height:90%;right:12%;top:10%;border:1px solid #352a2390;border-radius:48% 48% 0 0}
 .visual-select{background:#e4e1ed;color:#27242f}
 .visual-select:after{content:"M";position:absolute;right:8%;bottom:-22%;font-size:clamp(170px,24vw,280px);font-weight:800;letter-spacing:-.12em;color:#8b82aa}
+/* Works demo cards unified — white title over the visual, like the PERSONAL cards (2026-12-09). Scoped to a.demo-card so the logo-sample cards are untouched. Scrim sits under the text (z-index 2) and the decorations, darkening only the top and bottom edges so white text reads on the light panels. */
+a.demo-card .portfolio-visual{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+a.demo-card .portfolio-visual:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.48),rgba(0,0,0,0) 32%,rgba(0,0,0,0) 55%,rgba(0,0,0,.6))}
+/* Cards showing a demo's real top image (2026-12-09): photo fills the visual, cropped to the card. */
+.portfolio-visual[style*="background-image"]{background-size:cover;background-position:center}
 .portfolio-card-meta{display:flex;justify-content:space-between;gap:18px;align-items:start;padding-top:13px}
 .portfolio-card-meta h3{font-size:18px;letter-spacing:-.04em;margin:0}
 .portfolio-card-meta p{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.65}
