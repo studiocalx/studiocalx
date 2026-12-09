@@ -94,8 +94,8 @@ a.demo-card .portfolio-visual:before{content:"";position:absolute;inset:0;backgr
 .lab-art-pop{background:#ff6a3d}
 .lab-art-kids{background:#e8d8c7}
 .lab-art-editorial{background:#f6f5ef}
-/* LAB / 005 mysoku — real app screenshot as the art panel, image only (2026-12-10). No overlaid title: the screenshot is light, and the card heading below already reads 「マイソク AI 2.0」. */
-.lab-art-mysoku img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center}
+/* LAB / 005 mysoku — real app screenshot as the art panel, image only (2026-12-10). No overlaid title: the screenshot is light, and the card heading below already reads 「マイソク AI 2.0」. object-fit:contain so the full screenshot width is never side-cropped; the panel background matches the app paper (#f6f5ef). Crop is the full-width top slice (header + heading + lead text), buttons excluded. */
+.lab-art-mysoku{background:#f6f5ef}.lab-art-mysoku img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .lab-card h3{font-size:18px;margin:0 0 6px;letter-spacing:-.04em}
 .lab-card>p{font-size:12px;line-height:1.8;color:#bdbdb8;margin:0 0 12px}
 .lab-status{display:inline-block;font:9px "DM Mono",monospace;letter-spacing:.1em;color:#ffcc00;border:1px solid #ffcc0066;padding:5px 8px}
