@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A4自動組版システム（賃貸版） | リアルタイム入力デモ</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #121212;
+      --bg-card: #1e1e1e;
+      --accent-gold: #c5a059;
+      --text-main: #f0f0f0;
+      --text-sub: #a0a0a0;
+      --border-color: #333333;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Noto Sans JP', sans-serif;
+      padding: 1.5rem;
+      font-size: 14px;
+    }
+
+    .app-header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    .app-title { font-size: 1.5rem; font-weight: 700; color: var(--accent-gold); }
+    .app-desc { color: var(--text-sub); font-size: 0.85rem; }
+
+    /* 左右2分割ワークスペース */
+    .workspace {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 1.5rem;
+      max-width: 1400px;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    /* デスクトップではプレビューを固定し、入力のたびに右側が変わるのを見せる */
+    @media (min-width: 1025px) {
+      .preview-panel { position: sticky; top: 1rem; }
+    }
+
+    /* 左側：入力フォームパネル */
+    .form-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.2rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+    .form-section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.4rem;
+      margin-bottom: 1rem;
+    }
+    .form-group {
+      margin-bottom: 0.8rem;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      margin-bottom: 0.25rem;
+    }
+    .form-control {
+      width: 100%;
+      background: #111;
+      border: 1px solid #444;
+      color: #fff;
+      padding: 0.5rem;
+      border-radius: 4px;
+      font-size: 0.85rem;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--accent-gold);
+    }
+    textarea.form-control {
+      resize: vertical;
+      height: 60px;
+    }
+
+    /* 右側：A4プレビュー領域 */
+    .preview-panel {
+      background: #000;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1rem;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* A4紙面（絶対寸法・リアルタイム描画ターゲット） */
+    .a4-sheet {
+      background: #ffffff;
+      color: #000000;
+      width: 780px;
+      min-height: 550px;
+      padding: 10px;
+      font-family: 'Noto Sans JP', sans-serif;
+      box-shadow: 0 0 15px rgba(255,255,255,0.2);
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      gap: 8px;
+      border: 2px solid #003366;
+      font-size: 11px;
+    }
+
+    /* マイソク用内部スタイル */
+    .maisoku-header { grid-column: 1 / -1; background: #003366; color: #fff; padding: 6px 12px; display: flex; justify-content: space-between; align-items: center; }
+    .maisoku-title { font-size: 18px; font-weight: 900; letter-spacing: 1px; }
+    .maisoku-subtag { background: #fff; color: #003366; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 2px; }
+    
+    .maisoku-left { display: flex; flex-direction: column; gap: 6px; }
+    .maisoku-img-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .maisoku-box { border: 1px solid #003366; background: #f9f9f9; }
+    .maisoku-box-title { background: #003366; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; text-align: center; }
+    .maisoku-img { width: 100%; height: 110px; object-fit: cover; display: block; }
+    .maisoku-madori-svg { width: 100%; height: 130px; display: block; background: #fff; }
+    
+    .maisoku-info-block { border: 1px solid #003366; padding: 6px; background: #f0f4f8; }
+    .maisoku-info-title { font-weight: 700; color: #003366; border-bottom: 1px solid #003366; margin-bottom: 4px; padding-bottom: 2px; font-size: 10px; }
+    .maisoku-info-text { font-size: 10px; line-height: 1.4; white-space: pre-wrap; }
+
+    .maisoku-right-table { width: 100%; border-collapse: collapse; border: 1px solid #003366; font-size: 10px; }
+    .maisoku-right-table th { background: #003366; color: #ffffff; padding: 3px 5px; font-weight: 500; text-align: center; width: 24%; border: 1px solid #003366; white-space: nowrap; }
+    .maisoku-right-table td { padding: 3px 5px; border: 1px solid #003366; background: #fff; color: #000; }
+    .maisoku-right-table td.price-cell { font-size: 38px; font-weight: 900; color: #E60012; text-align: right; padding-right: 8px !important; line-height: 1.1; }
+    .maisoku-right-table td.price-cell span { color: #E60012; }
+
+    .maisoku-footer { grid-column: 1 / -1; border: 2px solid #003366; background: #fff; padding: 6px 10px; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; align-items: center; }
+    .company-name { font-size: 16px; font-weight: 900; color: #003366; }
+    .company-sub { font-size: 9px; color: #333; }
+    .contact-box { background: #003366; color: #fff; text-align: center; padding: 4px; border-radius: 2px; }
+    .contact-tel { font-size: 14px; font-weight: 900; }
+
+    .btn-print {
+      width: 100%;
+      background: var(--accent-gold);
+      color: #000;
+      border: none;
+      padding: 0.8rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-top: 1rem;
+    }
+    .btn-print:hover { background: #d4af66; }
+  </style>
+<meta name="robots" content="noindex,follow">
+</head>
+<body>
+
+  <header class="app-header">
+    <h1 class="app-title">レスポンシブDTP：A4自動組版エディタ（賃貸版）</h1>
+    <p class="app-desc">左側のフォームに入力すると、右側のA4賃貸図面（マイソク）がリアルタイムに組み上がります。※掲載内容はすべてサンプルです</p>
+  <div>
+    <a href="pop.html" class="demo-link-btn" style="background:#444; color:#fff; margin-left:10px;">← デモポータルへ戻る</a>
+    <a href="dtp-editor.html" class="demo-link-btn" style="background:#003366; color:#fff; margin-left:10px;">← 戸建て版はこちら</a>
+  </div>
+  </header>
+
+  <div class="workspace">
+
+    <!-- 1. 左側：操作フォーム -->
+    <div class="form-panel">
+      <div class="form-section-title">物件基本情報（サンプル）</div>
+      
+      <div class="form-group">
+        <label>物件名</label>
+        <input type="text" id="in-title" class="form-control" value="サンプルレジデンス梅田 302号室">
+      </div>
+
+      <div class="form-group">
+        <label>アピールタグ</label>
+        <input type="text" id="in-tag" class="form-control" value="駅近・ペット相談可">
+      </div>
+
+      <div class="form-group">
+        <label>家賃（万円）</label>
+        <input type="text" id="in-rent" class="form-control" value="6.8">
+      </div>
+
+      <div class="form-group">
+        <label>共益費・管理費（円／月）</label>
+        <input type="text" id="in-fee" class="form-control" value="5,000">
+      </div>
+
+      <div class="form-group">
+        <label>最寄駅・交通</label>
+        <input type="text" id="in-station" class="form-control" value="地下鉄御堂筋線「梅田駅」徒歩8分">
+      </div>
+
+      <div class="form-group">
+        <label>所在地</label>
+        <input type="text" id="in-address" class="form-control" value="大阪市北区サンプル町1-2-3">
+      </div>
+
+      <div class="form-group">
+        <label>入居可能時期</label>
+        <input type="text" id="in-movein" class="form-control" value="即入居可">
+      </div>
+
+      <div class="form-section-title" style="margin-top: 1.2rem;">賃貸条件</div>
+
+      <div class="form-group">
+        <label>敷金</label>
+        <input type="text" id="in-deposit" class="form-control" value="1ヶ月">
+      </div>
+
+      <div class="form-group">
+        <label>礼金</label>
+        <input type="text" id="in-key" class="form-control" value="1ヶ月">
+      </div>
+
+      <div class="form-group">
+        <label>間取り</label>
+        <input type="text" id="in-layout" class="form-control" value="1DK">
+      </div>
+
+      <div class="form-group">
+        <label>専有面積</label>
+        <input type="text" id="in-area" class="form-control" value="32.5㎡">
+      </div>
+
+      <div class="form-group">
+        <label>築年数</label>
+        <input type="text" id="in-age" class="form-control" value="12年">
+      </div>
+
+      <div class="form-group">
+        <label>構造</label>
+        <input type="text" id="in-structure" class="form-control" value="鉄筋コンクリート造 5階建">
+      </div>
+
+      <div class="form-group">
+        <label>保証会社</label>
+        <input type="text" id="in-guarantor" class="form-control" value="要加入（初回のみ家賃の50%）">
+      </div>
+
+      <div class="form-group">
+        <label>ペット・楽器</label>
+        <input type="text" id="in-pet" class="form-control" value="ペット相談可／楽器不可">
+      </div>
+
+      <div class="form-group">
+        <label>駐車場</label>
+        <input type="text" id="in-parking" class="form-control" value="空きあり（月額11,000円）">
+      </div>
+
+      <div class="form-group">
+        <label>特記事項・設備</label>
+        <textarea id="in-info" class="form-control">・エアコン、システムキッチン、浴室乾燥機
+・オートロック、宅配ボックス、エレベーター</textarea>
+      </div>
+
+      <div class="form-section-title" style="margin-top: 1.2rem;">会社情報（サンプル）</div>
+
+      <div class="form-group">
+        <label>会社名</label>
+        <input type="text" id="in-company" class="form-control" value="サンプル不動産株式会社">
+      </div>
+
+      <div class="form-group">
+        <label>お問合せTEL</label>
+        <input type="text" id="in-tel" class="form-control" value="06-0000-0000">
+      </div>
+
+      <button class="btn-print" onclick="window.print()">この内容でA4印刷 / PDF保存</button>
+    </div>
+
+    <!-- 2. 右側：A4プレビュー領域（入力に応じて即座に変化） -->
+    <div class="preview-panel">
+      <div class="a4-sheet">
+
+        <!-- ヘッダー -->
+        <div class="maisoku-header">
+          <div class="maisoku-title" id="out-title">サンプルレジデンス梅田 302号室</div>
+          <div class="maisoku-subtag" id="out-tag">駅近・ペット相談可</div>
+        </div>
+
+        <!-- 左カラム：画像・間取り・アピール -->
+        <div class="maisoku-left">
+          <div class="maisoku-img-grid">
+            <div class="maisoku-box">
+              <div class="maisoku-box-title">外観写真</div>
+              <img class="maisoku-img" src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=80">
+            </div>
+            <div class="maisoku-box">
+              <div class="maisoku-box-title">周辺案内図</div>
+              <img class="maisoku-img" src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=500&q=80">
+            </div>
+          </div>
+
+          <div class="maisoku-box">
+            <div class="maisoku-box-title">間取り図（1DK）</div>
+            <svg class="maisoku-madori-svg" viewBox="0 0 360 132" role="img" aria-label="間取り図（1DK）">
+              <g stroke="#003366" stroke-width="1.5" fill="#ffffff" font-family="'Noto Sans JP', sans-serif">
+                <rect x="4" y="14" width="352" height="114" fill="#f0f4f8"/>
+                <rect x="4" y="14" width="176" height="114"/>
+                <rect x="4" y="96" width="52" height="32"/>
+                <rect x="180" y="14" width="176" height="74"/>
+                <rect x="180" y="88" width="88" height="40"/>
+                <rect x="268" y="88" width="44" height="40"/>
+                <rect x="312" y="88" width="44" height="40"/>
+                <text x="92" y="60" text-anchor="middle" font-size="10" fill="#003366" stroke="none">DK</text>
+                <text x="30" y="115" text-anchor="middle" font-size="8" fill="#003366" stroke="none">玄関</text>
+                <text x="268" y="55" text-anchor="middle" font-size="10" fill="#003366" stroke="none">洋室</text>
+                <text x="224" y="111" text-anchor="middle" font-size="8" fill="#003366" stroke="none">収納</text>
+                <text x="290" y="111" text-anchor="middle" font-size="8" fill="#003366" stroke="none">浴室</text>
+                <text x="334" y="111" text-anchor="middle" font-size="8" fill="#003366" stroke="none">トイレ</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="maisoku-info-block">
+            <div class="maisoku-info-title">■ 特記事項・設備</div>
+            <div class="maisoku-info-text" id="out-info">・エアコン、システムキッチン、浴室乾燥機
+・オートロック、宅配ボックス、エレベーター</div>
+          </div>
+        </div>
+
+        <!-- 右カラム：スペック表 -->
+        <table class="maisoku-right-table">
+          <tr><th>物件名</th><td colspan="3" id="out-tbl-title" style="font-weight:700;">サンプルレジデンス梅田 302号室</td></tr>
+          <tr><th>最寄駅</th><td colspan="3" id="out-station">地下鉄御堂筋線「梅田駅」徒歩8分</td></tr>
+          <tr><th>家賃</th><td colspan="3" class="price-cell"><span id="out-rent">6.8</span> <span style="font-size:16px; color:#E60012; font-weight:900;">万円</span></td></tr>
+          <tr><th>共益費</th><td colspan="3"><span id="out-fee">5,000</span> 円／月</td></tr>
+          <tr><th>敷金</th><td id="out-deposit">1ヶ月</td><th>礼金</th><td id="out-key">1ヶ月</td></tr>
+          <tr><th>間取り</th><td id="out-layout">1DK</td><th>専有面積</th><td id="out-area">32.5㎡</td></tr>
+          <tr><th>築年数</th><td id="out-age">12年</td><th>構造</th><td id="out-structure">鉄筋コンクリート造 5階建</td></tr>
+          <tr><th>所在地</th><td colspan="3" id="out-address">大阪市北区サンプル町1-2-3</td></tr>
+          <tr><th>入居時期</th><td id="out-movein">即入居可</td><th>保証会社</th><td id="out-guarantor">要加入（初回のみ家賃の50%）</td></tr>
+          <tr><th>ペット・楽器</th><td colspan="3" id="out-pet">ペット相談可／楽器不可</td></tr>
+          <tr><th>駐車場</th><td colspan="3" id="out-parking">空きあり（月額11,000円）</td></tr>
+        </table>
+
+        <!-- フッター -->
+        <div class="maisoku-footer">
+          <div>
+            <div class="company-name" id="out-company">サンプル不動産株式会社</div>
+            <div class="company-sub">宅地建物取引業（サンプル）／営業時間 10:00〜18:00（水曜定休）</div>
+          </div>
+          <div style="font-size: 8.5px;">
+            <div>〒530-0000 大阪市北区サンプル町1-2-3（サンプル）</div>
+            <div>取引態様：<b>媒介</b>／手数料：家賃の1ヶ月分（税別）</div>
+          </div>
+          <div class="contact-box">
+            <div style="font-size:8px;">お問合せ（サンプル）</div>
+            <div class="contact-tel" id="out-tel">06-0000-0000</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // 入力要素と出力描画エリアをリアルタイムで同期させる仕組み（イベントリスナー）
+    function bindInput(inputId, outputId, isTableTitle = false) {
+      const inputEl = document.getElementById(inputId);
+      const outputEl = document.getElementById(outputId);
+
+      inputEl.addEventListener('input', () => {
+        outputEl.textContent = inputEl.value;
+        if(isTableTitle) {
+          document.getElementById('out-tbl-title').textContent = inputEl.value;
+        }
+      });
+    }
+
+    // リアルタイム連動のバインド設定
+    bindInput('in-title', 'out-title', true);
+    bindInput('in-tag', 'out-tag');
+    bindInput('in-rent', 'out-rent');
+    bindInput('in-fee', 'out-fee');
+    bindInput('in-station', 'out-station');
+    bindInput('in-address', 'out-address');
+    bindInput('in-movein', 'out-movein');
+    bindInput('in-deposit', 'out-deposit');
+    bindInput('in-key', 'out-key');
+    bindInput('in-layout', 'out-layout');
+    bindInput('in-area', 'out-area');
+    bindInput('in-age', 'out-age');
+    bindInput('in-structure', 'out-structure');
+    bindInput('in-guarantor', 'out-guarantor');
+    bindInput('in-pet', 'out-pet');
+    bindInput('in-parking', 'out-parking');
+    bindInput('in-info', 'out-info');
+    bindInput('in-company', 'out-company');
+    bindInput('in-tel', 'out-tel');
+  </script>
+</body>
+</html>
