@@ -152,19 +152,21 @@
     .maisoku-title { font-size: 20px; font-weight: 900; letter-spacing: 1px; }
     .maisoku-subtag { background: #fff; color: #003366; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 2px; }
     .maisoku-left { display: flex; flex-direction: column; gap: 6px; }
-    .maisoku-img-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .maisoku-img-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
     .maisoku-box { border: 1px solid #003366; position: relative; background: #f9f9f9; }
     .maisoku-box-title { background: #003366; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; text-align: center; }
     .maisoku-img { width: 100%; height: 115px; object-fit: cover; display: block; }
     .maisoku-madori { width: 100%; height: 135px; object-fit: contain; background: #fff; padding: 4px; }
     .maisoku-madori-svg { width: 100%; height: 130px; display: block; background: #fff; }
+    .maisoku-map-svg { width: 100%; height: 160px; display: block; background: #fff; }
     .maisoku-info-block { border: 1px solid #003366; padding: 6px; background: #f0f4f8; }
     .maisoku-info-title { font-weight: 700; color: #003366; border-bottom: 1px solid #003366; margin-bottom: 4px; padding-bottom: 2px; font-size: 11px; }
     .maisoku-info-list { list-style: none; line-height: 1.5; font-size: 10.5px; }
     .maisoku-right-table { width: 100%; border-collapse: collapse; border: 1px solid #003366; font-size: 10.5px; }
     .maisoku-right-table th { background: #003366; color: #ffffff; padding: 4px 6px; font-weight: 500; text-align: center; width: 22%; border: 1px solid #003366; white-space: nowrap; }
     .maisoku-right-table td { padding: 4px 6px; border: 1px solid #003366; background: #fff; color: #000; }
-    .price-cell { font-size: 22px; font-weight: 900; color: #d32f2f; text-align: right; padding-right: 12px !important; }
+    .maisoku-right-table td.price-cell { font-size: 38px; font-weight: 900; color: #E60012; text-align: right; padding-right: 8px !important; line-height: 1.1; }
+    .maisoku-right-table td.price-cell span { color: #E60012; }
     .maisoku-footer { grid-column: 1 / -1; border: 2px solid #003366; background: #fff; padding: 6px 10px; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; align-items: center; }
     .company-name { font-size: 18px; font-weight: 900; color: #003366; margin-bottom: 2px; }
     .company-sub { font-size: 9.5px; color: #333; }
@@ -338,8 +340,35 @@
             <img class="maisoku-img" src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=500&q=80">
           </div>
           <div class="maisoku-box">
-            <div class="maisoku-box-title">周辺案内図</div>
-            <img class="maisoku-img" src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=500&q=80">
+            <div class="maisoku-box-title">周辺案内図（イメージ）</div>
+            <svg class="maisoku-map-svg" viewBox="0 0 200 110" role="img" aria-label="周辺案内図（略図）">
+              <g font-family="'Noto Sans JP', sans-serif">
+                <rect x="0" y="0" width="200" height="110" fill="#ffffff"/>
+                <path d="M0 22 H200" stroke="#cccccc" stroke-width="7"/>
+                <path d="M0 22 H200" stroke="#999999" stroke-width="1" stroke-dasharray="6 4"/>
+                <path d="M0 82 H200" stroke="#cccccc" stroke-width="7"/>
+                <path d="M0 82 H200" stroke="#999999" stroke-width="1" stroke-dasharray="6 4"/>
+                <path d="M140 0 V110" stroke="#cccccc" stroke-width="7"/>
+                <path d="M140 0 V110" stroke="#003366" stroke-width="2.5"/>
+                <rect x="12" y="6" width="22" height="11" fill="#e6efe6" stroke="#7a9a7a"/>
+                <text x="23" y="14" text-anchor="middle" font-size="7" fill="#336633">公園</text>
+                <rect x="76" y="6" width="30" height="11" fill="#fff3d6" stroke="#c9a227"/>
+                <text x="91" y="14" text-anchor="middle" font-size="7" fill="#7a5c00">コンビニ</text>
+                <rect x="158" y="6" width="30" height="11" fill="#e8eefc" stroke="#7a8fc9"/>
+                <text x="173" y="14" text-anchor="middle" font-size="7" fill="#3c5a99">スーパー</text>
+                <path d="M60 40 c-7 0 -11 5 -11 10 c0 7 11 16 11 16 s11 -9 11 -16 c0 -5 -4 -10 -11 -10 z" fill="#E60012"/>
+                <circle cx="60" cy="50" r="4" fill="#ffffff"/>
+                <text x="60" y="78" text-anchor="middle" font-size="8" font-weight="700" fill="#E60012">物件</text>
+                <text x="105" y="72" text-anchor="middle" font-size="9" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">月寒通</text>
+                <circle cx="140" cy="82" r="6.5" fill="#003366" stroke="#ffffff" stroke-width="1.5"/>
+                <text x="150" y="80" font-size="8" font-weight="700" fill="#003366">福住駅</text>
+                <text x="150" y="90" font-size="9" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">東豊線</text>
+                <path d="M10 106 L10 96" stroke="#003366" stroke-width="1.5"/>
+                <path d="M10 93 L6.5 100 L13.5 100 Z" fill="#003366"/>
+                <text x="17" y="104" font-size="8" fill="#003366">北</text>
+                <text x="100" y="108" text-anchor="middle" font-size="8" fill="#333333">※略図・イメージです</text>
+              </g>
+            </svg>
           </div>
         </div>
 
@@ -387,7 +416,7 @@
       <table class="maisoku-right-table">
         <tr><th>物件名</th><td colspan="3" style="font-weight:700;">月寒東１条１６丁目 戸建</td></tr>
         <tr><th>最寄駅</th><td colspan="3">地下鉄東豊線<b>「福住駅」徒歩7分</b></td></tr>
-        <tr><th>価格</th><td colspan="3" class="price-cell">2,398 <span style="font-size:14px; color:#000;">万円</span></td></tr>
+        <tr><th>価格</th><td colspan="3" class="price-cell">2,398 <span style="font-size:16px; color:#E60012; font-weight:900;">万円</span></td></tr>
         <tr><th>所在地</th><td colspan="3">札幌市豊平区月寒東1条16丁目 47番106</td></tr>
         <tr><th>土地面積</th><td>129.75 ㎡ (39.25 坪)</td><th>私道</th><td>なし</td></tr>
         <tr><th>建物面積</th><td colspan="3">1階:56.31㎡ / 2階:37.26㎡ （合計: 113.44 ㎡）</td></tr>
