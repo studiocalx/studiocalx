@@ -138,6 +138,7 @@
     .maisoku-box-title { background: #003366; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; text-align: center; }
     .maisoku-img { width: 100%; height: 110px; object-fit: cover; display: block; }
     .maisoku-madori-svg { width: 100%; height: 130px; display: block; background: #fff; }
+    .maisoku-map-svg { width: 100%; height: 110px; display: block; background: #fff; }
     
     .maisoku-info-block { border: 1px solid #003366; padding: 6px; background: #f0f4f8; }
     .maisoku-info-title { font-weight: 700; color: #003366; border-bottom: 1px solid #003366; margin-bottom: 4px; padding-bottom: 2px; font-size: 10px; }
@@ -309,8 +310,36 @@
               <img class="maisoku-img" src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=80">
             </div>
             <div class="maisoku-box">
-              <div class="maisoku-box-title">周辺案内図</div>
-              <img class="maisoku-img" src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=500&q=80">
+              <div class="maisoku-box-title">周辺案内図（イメージ）</div>
+              <svg class="maisoku-map-svg" viewBox="0 0 200 110" role="img" aria-label="周辺案内図（略図）">
+                <g font-family="'Noto Sans JP', sans-serif">
+                  <rect x="0" y="0" width="200" height="110" fill="#ffffff"/>
+                  <path d="M0 30 H200" stroke="#cccccc" stroke-width="7"/>
+                  <path d="M0 30 H200" stroke="#999999" stroke-width="1" stroke-dasharray="6 4"/>
+                  <path d="M0 80 H200" stroke="#cccccc" stroke-width="7"/>
+                  <path d="M0 80 H200" stroke="#999999" stroke-width="1" stroke-dasharray="6 4"/>
+                  <path d="M100 0 V110" stroke="#cccccc" stroke-width="9"/>
+                  <path d="M100 0 V110" stroke="#003366" stroke-width="2.5"/>
+                  <rect x="8" y="6" width="30" height="11" fill="#fff3d6" stroke="#c9a227"/>
+                  <text x="23" y="14" text-anchor="middle" font-size="7" fill="#7a5c00">コンビニ</text>
+                  <rect x="162" y="6" width="30" height="11" fill="#e8eefc" stroke="#7a8fc9"/>
+                  <text x="177" y="14" text-anchor="middle" font-size="7" fill="#3c5a99">スーパー</text>
+                  <text x="100" y="26" text-anchor="middle" font-size="7" fill="#888888">御堂筋</text>
+                  <text x="58" y="26" text-anchor="middle" font-size="7" fill="#888888">曽根崎通</text>
+                  <rect x="20" y="48" width="22" height="11" fill="#e6efe6" stroke="#7a9a7a"/>
+                  <text x="31" y="56" text-anchor="middle" font-size="7" fill="#336633">公園</text>
+                  <path d="M150 42 c-7 0 -11 5 -11 10 c0 7 11 16 11 16 s11 -9 11 -16 c0 -5 -4 -10 -11 -10 z" fill="#E60012"/>
+                  <circle cx="150" cy="52" r="4" fill="#ffffff"/>
+                  <text x="150" y="76" text-anchor="middle" font-size="8" font-weight="700" fill="#E60012">物件</text>
+                  <circle cx="100" cy="80" r="6.5" fill="#003366" stroke="#ffffff" stroke-width="1.5"/>
+                  <text x="110" y="78" font-size="8" font-weight="700" fill="#003366">梅田駅</text>
+                  <text x="110" y="89" font-size="7" fill="#555555">御堂筋線</text>
+                  <path d="M10 106 L10 96" stroke="#003366" stroke-width="1.5"/>
+                  <path d="M10 93 L6.5 100 L13.5 100 Z" fill="#003366"/>
+                  <text x="17" y="104" font-size="8" fill="#003366">北</text>
+                  <text x="100" y="108" text-anchor="middle" font-size="6.5" fill="#888888">※略図・イメージです</text>
+                </g>
+              </svg>
             </div>
           </div>
 
