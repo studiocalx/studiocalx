@@ -214,3 +214,14 @@ a.demo-card .portfolio-visual:before{content:"";position:absolute;inset:0;backgr
 .lab-card-links{font-size:12px;margin:0 0 12px}
 .lab-card-links a{color:#d5f05b;text-decoration:underline;font-weight:700}
 .lab-card-art .lab-art-go{position:absolute;right:12px;bottom:12px;z-index:2;background:#0f0f10;color:#d9fb54;font:10px "DM Mono",monospace;letter-spacing:.08em;padding:6px 9px;border-radius:2px}
+
+/* C2 motif trial (2026-12-16): monochrome geometric mosaic + lime, creeping into the details */
+.eyebrow:before{flex:none;width:30px;height:8px;background:linear-gradient(90deg,var(--ink) 0 8px,transparent 8px 11px,#9a9b92 11px 19px,transparent 19px 22px,var(--acid) 22px 30px)}
+.section-head h2:after{content:"";display:block;width:72px;height:6px;margin-top:18px;background:linear-gradient(90deg,var(--ink) 0 18px,transparent 18px 22px,#c9c9bd 22px 40px,transparent 40px 44px,var(--acid) 44px 62px,transparent 62px 66px,var(--ink) 66px 72px)}
+.site-footer{position:relative}
+.site-footer:before{content:"";position:absolute;top:-1px;left:0;right:0;height:6px;background:repeating-linear-gradient(90deg,var(--ink) 0 12px,#e8e7dc 12px 60px,#9a9b92 60px 72px,#e8e7dc 72px 120px,var(--acid) 120px 132px,#e8e7dc 132px 180px)}
+.flex-note{border:1px solid var(--line);background:var(--white);padding:clamp(26px,4vw,42px);position:relative}
+.flex-note:before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,var(--ink) 0 48px,#c9c9bd 48px 96px,var(--acid) 96px 128px,#e8e7dc 128px 100%)}
+.flex-note h3{font-size:clamp(22px,3vw,30px);line-height:1.4;letter-spacing:-.03em;margin:16px 0 14px}
+.flex-note p{color:#55574f;line-height:1.95;margin:0 0 12px;max-width:760px}
+.flex-note p:last-child{margin-bottom:0}
