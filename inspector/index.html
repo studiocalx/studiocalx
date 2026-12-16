@@ -103,7 +103,7 @@
   "page-title":"ページタイトル",
   "main-heading":"主見出し",
   "image-alt-attributes":"画像の代替情報",
-  "business-identity-route":"事業者情報への案内",
+  "business-identity-route":"概要・プロフィール・アクセス等への案内",
   "service-details-route":"サービス情報への案内",
   "faq-guide-route":"FAQ・利用案内",
   "price-route":"料金情報への案内",
@@ -185,8 +185,9 @@
     const detail=make('details','');
     detail.append(make('summary','','確認した根拠'));
     const value=check.evidence&&check.evidence.value!==undefined?check.evidence.value:null;
+    const note=check.evidence&&check.evidence.note?check.evidence.note:'';
     const observed=value===null||value===undefined?'':(typeof value==='string'?value:JSON.stringify(value));
-    detail.append(make('p','',observed||'該当する情報は見つかりませんでした。'));
+    detail.append(make('p','',note||observed||'該当する情報は見つかりませんでした。'));
     if(check.reason)detail.append(make('p','',check.reason));
     if(check.evidence&&check.evidence.page){
      const link=make('a','','確認したページを開く ↗');
