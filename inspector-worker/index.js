@@ -26,6 +26,49 @@ const ROUTES = {
 // contain words such as "Service" (for example "Terms of Service").
 const LEGAL_ROUTE = /terms|tos|privacy|policy|利用規約|規約|約款|個人情報/i;
 
+// One-page sites often carry identity/service/FAQ/price as heading sections
+// on the homepage instead of separate pages. Only near-exact heading text
+// counts; body copy and footer text never do.
+const SECTION_HEADINGS = {
+  identity: /^(会社概要|事業者概要|事業者情報|店舗概要|店舗情報|プロフィール|代表紹介|代表者紹介|スタッフ紹介|私たちについて|当店について|当院について|about(\s*us)?)$/i,
+  services: /^(サービス|サービス内容|提供サービス|事業内容|メニュー|施術メニュー|診療案内|商品|商品案内|プラン|料金プラン)$/i,
+  guide: /^(よくある質問|faq|ご利用の流れ|ご利用案内|利用の流れ|流れ|進め方)$/i,
+  price: /^(料金|料金表|料金案内|価格|価格表|費用)$/i,
+};
+
+// External inquiry/reservation destinations common for small businesses.
+// The destination is never fetched; the link's existence is the evidence.
+// Plain SNS follow links never count as a contact method.
+const EXTERNAL_CONTACT_HOSTS = /(^|\.)(lin\.ee|line\.me|forms\.gle|docs\.google\.com|calendly\.com|airreserve\.net|reserva\.be|coubic\.com|tol-app\.com)$/i;
+const SNS_HOSTS = /(^|\.)(instagram\.com|facebook\.com|twitter\.com|x\.com|youtube\.com|tiktok\.com|threads\.net)$/i;
+
+function sectionHeading(home, regex) {
+  return home.headings.find((heading) => {
+    const text = heading.text.replace(/[\s　・:：|｜\-—_]+/g, " ").trim();
+    return regex.test(text) || regex.test(text.replace(/\s/g, ""));
+  }) || null;
+}
+
+function externalContactLink(pages, rootOrigin) {
+  for (const page of pages) {
+    for (const link of page.links) {
+      let url;
+      try { url = new URL(link.href, page.url); } catch { continue; }
+      if (!["http:", "https:"].includes(url.protocol)) continue;
+      if (url.origin === rootOrigin) continue;
+      const host = url.hostname.toLowerCase();
+      if (SNS_HOSTS.test(host)) continue;
+      const text = (link.text || "").trim();
+      if (!text) continue;
+      if (EXTERNAL_CONTACT_HOSTS.test(host) && (ROUTES.action.test(text) || /line|ライン/i.test(text))) {
+        return { href: url.href, text, page: page.url };
+      }
+      if (isActionText(text)) return { href: url.href, text, page: page.url };
+    }
+  }
+  return null;
+}
+
 // A form counts as an inquiry form only when its purpose is plausibly an
 // inquiry: it carries a free-text message field, or it belongs to a contact
 // route (its action or its page URL matches the contact pattern). Search,
@@ -259,11 +302,13 @@ function makePageExtractor(pageUrl, robotsHeader) {
     links: [],
     forms: 0,
     inquiryForms: 0,
+    buttons: [],
     text: "",
   };
   let activeHeading = null;
   let activeAnchor = null;
   let activeForm = null;
+  let activeButton = null;
   const headingHandler = {
     element(element) {
       activeHeading = {
@@ -320,12 +365,12 @@ function makePageExtractor(pageUrl, robotsHeader) {
         const hasAlt = element.hasAttribute("alt");
         page.imageCount += 1;
         if (!hasAlt) page.imagesMissingAlt += 1;
+        const alt = (element.getAttribute("alt") || "").slice(0, 300);
         if (page.images.length < 250) {
-          page.images.push({
-            hasAlt,
-            alt: (element.getAttribute("alt") || "").slice(0, 300),
-          });
+          page.images.push({ hasAlt, alt });
         }
+        // Image-only links: the alt text is the link's visible wording.
+        if (activeAnchor && alt) append(activeAnchor, " " + alt, 300);
       },
     })
     .on("a", {
@@ -362,14 +407,31 @@ function makePageExtractor(pageUrl, robotsHeader) {
     })
     .on("input", {
       element(element) {
-        if (!activeForm) return;
         const type = (element.getAttribute("type") || "").toLowerCase();
+        if ((type === "submit" || type === "button") && page.buttons.length < 100) {
+          const value = (element.getAttribute("value") || "").trim();
+          if (value) page.buttons.push({ text: value.slice(0, 300) });
+        }
+        if (!activeForm) return;
         if (type === "password") activeForm.hasPassword = true;
       },
     })
     .on("textarea", {
       element() {
         if (activeForm) activeForm.hasTextarea = true;
+      },
+    })
+    .on("button", {
+      element(element) {
+        const button = page.buttons.length < 100 ? { text: "" } : null;
+        if (button) page.buttons.push(button);
+        activeButton = button;
+        element.onEndTag(() => {
+          if (activeButton === button) activeButton = null;
+        });
+      },
+      text(chunk) {
+        append(activeButton, chunk.text, 300);
       },
     })
     .on("body", {
@@ -395,6 +457,9 @@ function makePageExtractor(pageUrl, robotsHeader) {
       });
       page.links.forEach((link) => {
         link.text = link.text.replace(/\s+/g, " ").trim();
+      });
+      page.buttons.forEach((button) => {
+        button.text = button.text.replace(/\s+/g, " ").trim();
       });
       return page;
     },
@@ -456,7 +521,7 @@ function valueForRoute(links, regex, exclude = null) {
   }) || null;
 }
 
-function record(id, domain, status, page, selector, value, reason = null) {
+function record(id, domain, status, page, selector, value, reason = null, note = null) {
   return {
     id,
     domain,
@@ -465,6 +530,7 @@ function record(id, domain, status, page, selector, value, reason = null) {
       page,
       selector,
       value,
+      note,
       retrievalStatus: "complete",
     },
     reason,
@@ -539,13 +605,30 @@ function buildChecks(pages, rootUrl, allLinks, reachableUrls) {
   const serviceLink = valueForRoute(allLinks, ROUTES.services, LEGAL_ROUTE);
   const guideLink = valueForRoute(allLinks, ROUTES.guide);
   const priceLink = valueForRoute(allLinks, ROUTES.price);
-  checks.push(record("business-identity-route", information, identityLink ? "confirmed" : "needs-review", identityLink?.page || home.url, "a[href]", identityLink ? { href: identityLink.url.href, text: identityLink.text } : null));
-  checks.push(record("service-details-route", information, serviceLink ? "confirmed" : "needs-review", serviceLink?.page || home.url, "a[href]", serviceLink ? { href: serviceLink.url.href, text: serviceLink.text } : null));
-  checks.push(record("faq-guide-route", information, guideLink ? "confirmed" : "needs-review", guideLink?.page || home.url, "a[href]", guideLink ? { href: guideLink.url.href, text: guideLink.text } : null));
-  checks.push(record("price-route", information, priceLink ? "confirmed" : "unverified", priceLink?.page || home.url, "a[href]", priceLink ? { href: priceLink.url.href, text: priceLink.text } : null, priceLink ? null : "料金公開が事業に適しているか、公開HTMLだけでは判断できないため除外しました。"));
+  // One-page sites: a clear heading section on the homepage counts as the
+  // route when no separate page link exists.
+  const identitySection = identityLink ? null : sectionHeading(home, SECTION_HEADINGS.identity);
+  const serviceSection = serviceLink ? null : sectionHeading(home, SECTION_HEADINGS.services);
+  const guideSection = guideLink ? null : sectionHeading(home, SECTION_HEADINGS.guide);
+  const priceSection = priceLink ? null : sectionHeading(home, SECTION_HEADINGS.price);
+  const sectionNote = (heading) => `トップページ内の見出し「${heading.text}」で確認しました（別ページではなく、同一ページ内のセクションです。内容の十分さまでは判定していません）。`;
+  const routeCheck = (id, link, section) => record(
+    id, information,
+    link || section ? "confirmed" : "needs-review",
+    link?.page || home.url,
+    link ? "a[href]" : "h1, h2",
+    link ? { href: link.url.href, text: link.text } : section ? { heading: section.text } : null,
+    null,
+    section ? sectionNote(section) : null,
+  );
+  checks.push(routeCheck("business-identity-route", identityLink, identitySection));
+  checks.push(routeCheck("service-details-route", serviceLink, serviceSection));
+  checks.push(routeCheck("faq-guide-route", guideLink, guideSection));
+  checks.push(record("price-route", information, priceLink || priceSection ? "confirmed" : "unverified", priceLink?.page || home.url, priceLink ? "a[href]" : "h1, h2", priceLink ? { href: priceLink.url.href, text: priceLink.text } : priceSection ? { heading: priceSection.text } : null, priceLink || priceSection ? null : "料金公開が事業に適しているか、公開HTMLだけでは判断できないため除外しました。", priceSection ? sectionNote(priceSection) : null));
   const keyRoutes = [identityLink, serviceLink, guideLink, priceLink].filter(Boolean);
+  const keySections = [identitySection, serviceSection, guideSection, priceSection].filter(Boolean);
   const reachableKeyRoutes = keyRoutes.filter((link) => reachableUrls.has(link.url.href));
-  const reachabilityStatus = reachableKeyRoutes.length
+  const reachabilityStatus = reachableKeyRoutes.length || keySections.length
     ? "confirmed"
     : keyRoutes.length
       ? "unverified"
@@ -556,7 +639,10 @@ function buildChecks(pages, rootUrl, allLinks, reachableUrls) {
     reachabilityStatus,
     reachableKeyRoutes[0]?.url.href || keyRoutes[0]?.page || home.url,
     "retrieved same-origin pages linked from the inspected site",
-    reachableKeyRoutes.map((link) => ({ url: link.url.href, linkedFrom: link.page })),
+    [
+      ...reachableKeyRoutes.map((link) => ({ url: link.url.href, linkedFrom: link.page })),
+      ...keySections.map((heading) => ({ heading: heading.text, page: home.url })),
+    ],
     reachabilityStatus === "unverified"
       ? "関連するページ候補は見つかりましたが、許可された取得範囲内で到達を確認できませんでした。"
       : null,
@@ -578,31 +664,41 @@ function buildChecks(pages, rootUrl, allLinks, reachableUrls) {
   const formFound = Boolean(formPage);
   const directMethod = directContact || (formFound ? { href: null, text: "公開ページに問い合わせフォーム要素を確認", page: formPage.url } : null);
   const actionLink = allLinks.find((link) => isActionText(link.text));
+  const actionButton = actionLink ? null
+    : pages.flatMap((page) => page.buttons.map((button) => ({ ...button, page: page.url })))
+        .find((button) => isActionText(button.text)) || null;
   const rootOrigin = new URL(home.url).origin;
-  const contactPath = contactWithinTwoClicks(pages, rootOrigin, reachableUrls);
+  const externalContact = externalContactLink(pages, rootOrigin);
+  const externalNote = externalContact
+    ? `「${externalContact.text}」という外部リンクを確認しました（遷移先の動作確認はしていません）。`
+    : null;
+  const contactPath = contactWithinTwoClicks(pages, rootOrigin, reachableUrls)
+    || (externalContact ? { href: externalContact.href, text: externalContact.text, depth: externalContact.page === home.url ? 1 : 2, external: true } : null);
   const reassurance = valueForRoute(allLinks, ROUTES.reassurance);
-  const contactRouteConfirmed = Boolean(directContact || formFound || (contact && reachableUrls.has(contact.url.href)));
+  const contactRouteConfirmed = Boolean(directContact || formFound || externalContact || (contact && reachableUrls.has(contact.url.href)));
   const contactRouteStatus = contactRouteConfirmed ? "confirmed" : contact ? "unverified" : "needs-review";
   checks.push(record(
     "contact-route",
     inquiry,
     contactRouteStatus,
-    contact?.page || directContact?.page || formPage?.url || home.url,
+    contact?.page || directContact?.page || formPage?.url || externalContact?.page || home.url,
     "a[href] / form",
-    contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.href, text: directContact.text } : formPage ? { page: formPage.url, text: "公開ページに問い合わせフォーム要素を確認" } : null,
+    contact ? { href: contact.url.href, text: contact.text } : directContact ? { href: directContact.href, text: directContact.text } : formPage ? { page: formPage.url, text: "公開ページに問い合わせフォーム要素を確認" } : externalContact ? { href: externalContact.href, text: externalContact.text, external: true } : null,
     contactRouteStatus === "unverified" ? "問い合わせ先候補のページを取得できず、到達性を確認できませんでした。" : null,
+    !contact && !directContact && !formPage ? externalNote : null,
   ));
-  const contactRouteUnverified = Boolean(contact && !reachableUrls.has(contact.url.href));
+  const contactRouteUnverified = Boolean(contact && !reachableUrls.has(contact.url.href) && !externalContact);
   checks.push(record(
     "direct-contact-method",
     inquiry,
-    directMethod ? "confirmed" : contactRouteUnverified ? "unverified" : "needs-review",
-    directMethod?.page || contact?.page || home.url,
-    "a[href^=mailto:] / a[href^=tel:] / form",
-    directMethod ? { href: directMethod.href || null, text: directMethod.text || null, forms: formFound } : contactRouteUnverified ? { href: contact.url.href, text: contact.text, forms: "未取得" } : { forms: 0 },
+    directMethod || externalContact ? "confirmed" : contactRouteUnverified ? "unverified" : "needs-review",
+    directMethod?.page || externalContact?.page || contact?.page || home.url,
+    "a[href^=mailto:] / a[href^=tel:] / form / 外部導線リンク",
+    directMethod ? { href: directMethod.href || null, text: directMethod.text || null, forms: formFound } : externalContact ? { href: externalContact.href, text: externalContact.text, external: true } : contactRouteUnverified ? { href: contact.url.href, text: contact.text, forms: "未取得" } : { forms: 0 },
     contactRouteUnverified && !directMethod ? "問い合わせ先候補のページを取得できず、フォームの有無を確認できませんでした。" : null,
+    !directMethod ? externalNote : null,
   ));
-  checks.push(record("action-wording", inquiry, actionLink ? "confirmed" : "needs-review", actionLink?.page || home.url, "a", actionLink ? { href: actionLink.url.href, text: actionLink.text } : allLinks.slice(0, 8).map((link) => link.text)));
+  checks.push(record("action-wording", inquiry, actionLink || actionButton ? "confirmed" : "needs-review", actionLink?.page || actionButton?.page || home.url, actionLink ? "a" : "button", actionLink ? { href: actionLink.url.href, text: actionLink.text } : actionButton ? { button: actionButton.text } : allLinks.slice(0, 8).map((link) => link.text), null, actionButton ? `ボタン「${actionButton.text}」を確認しました。` : null));
   checks.push(record(
     "contact-reachability",
     inquiry,
@@ -611,6 +707,7 @@ function buildChecks(pages, rootUrl, allLinks, reachableUrls) {
     "same-origin links / mailto / tel",
     contactPath && !contactPath.unverified ? { href: contactPath.href, text: contactPath.text, clicks: contactPath.depth } : null,
     contactPath?.unverified ? "問い合わせ先候補は見つかりましたが、対象ページを取得できず到達性を確認できませんでした。" : null,
+    contactPath?.external ? externalNote : null,
   ));
   checks.push(record("reassurance-route", inquiry, reassurance ? "confirmed" : "needs-review", reassurance?.page || home.url, "a[href]", reassurance ? { href: reassurance.url.href, text: reassurance.text } : null));
 
