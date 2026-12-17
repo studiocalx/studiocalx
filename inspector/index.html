@@ -198,6 +198,18 @@
    });
    reportBox.append(section);
   });
+
+  if(data.measured&&Array.isArray(data.measured.items)&&data.measured.items.length){
+   const section=make('section','report-domain');
+   section.append(make('h3','','実測の証拠（点数には入れていません）'));
+   data.measured.items.forEach(entry=>{
+    const item=make('div','report-check');
+    item.append(make('strong','',entry.label||entry.id));
+    item.append(make('p','',entry.text||''));
+    section.append(item);
+   });
+   reportBox.append(section);
+  }
   reportBox.append(make('p','report-note','点数は確認できた公開HTML項目の試作集計です。売上、アクセス数、検索順位、問い合わせ成果、画面の実際の使いやすさを示すものではありません。'));
   const actions=make('div','guide-cta-row','');
   const consult=make('a','button button-dark','結果をもとに相談する ↗');

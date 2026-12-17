@@ -7,6 +7,8 @@ const FETCH_TIMEOUT_MS = 9000;
 const MAX_SCAN_TIME_MS = 25000;
 const MAX_REDIRECTS = 3;
 const MAX_TEXT_CHARS = 12000;
+const MAX_MEASURED_ITEMS = 20;
+const MEASURED_TIMEOUT_MS = 3500;
 const ALLOWED_ORIGIN = "https://studiocalx.pages.dev";
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 const HTML_TYPES = new Set(["text/html", "application/xhtml+xml"]);
@@ -227,6 +229,7 @@ async function readLimited(response) {
 }
 
 async function fetchPublicHtml(initialUrl, trustedHostname, deadline) {
+  const startedAt = Date.now();
   let current = initialUrl;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const remainingMs = deadline - Date.now();
@@ -269,6 +272,9 @@ async function fetchPublicHtml(initialUrl, trustedHostname, deadline) {
       return {
         url: current,
         html,
+        htmlBytes: bytes.byteLength,
+        elapsedMs: Date.now() - startedAt,
+        redirects: hop,
         robotsHeader: response.headers.get("x-robots-tag") || "",
         status: response.status,
       };
@@ -295,6 +301,7 @@ function makePageExtractor(pageUrl, robotsHeader) {
     robots: robotsHeader,
     ogTitle: "",
     ogDescription: "",
+    ogImage: "",
     headings: [],
     images: [],
     imageCount: 0,
@@ -350,6 +357,7 @@ function makePageExtractor(pageUrl, robotsHeader) {
         if (name === "robots" || name === "googlebot") page.robots += " " + value;
         if (property === "og:title") page.ogTitle = value;
         if (property === "og:description") page.ogDescription = value;
+        if (property === "og:image" || property === "og:image:url") page.ogImage = value;
       },
     })
     .on("link", {
@@ -367,7 +375,7 @@ function makePageExtractor(pageUrl, robotsHeader) {
         if (!hasAlt) page.imagesMissingAlt += 1;
         const alt = (element.getAttribute("alt") || "").slice(0, 300);
         if (page.images.length < 250) {
-          page.images.push({ hasAlt, alt });
+          page.images.push({ hasAlt, alt, src: (element.getAttribute("src") || "").slice(0, 2048) });
         }
         // Image-only links: the alt text is the link's visible wording.
         if (activeAnchor && alt) append(activeAnchor, " " + alt, 300);
@@ -741,6 +749,161 @@ function skippedPageReason(error) {
   return reasons[error?.message] || "ページを取得できませんでした。";
 }
 
+
+// Measured evidence (not scored). Failures are reported as "could not
+// confirm", never as absence. HEAD requests are capped and time-boxed.
+async function headCheck(rawUrl, baseUrl, deadline) {
+  let url;
+  try { url = new URL(rawUrl, baseUrl); } catch { return { ok: false, reason: "invalid" }; }
+  for (let hop = 0; hop <= 2; hop += 1) {
+    const safe = publicWebUrl(url.href);
+    if (!safe) return { ok: false, reason: "blocked", url: url.href };
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return { ok: false, reason: "timeout", url: url.href };
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), Math.min(MEASURED_TIMEOUT_MS, remaining));
+    try {
+      const response = await fetch(safe.href, {
+        method: "HEAD", redirect: "manual", signal: controller.signal,
+        headers: { "user-agent": "studioCALX-Inspector/0.1 (+https://studiocalx.pages.dev/inspector-guide.html)" },
+      });
+      await response.body?.cancel();
+      if (REDIRECT_CODES.has(response.status)) {
+        const location = response.headers.get("location");
+        if (!location || hop === 2) return { ok: false, reason: "redirect", status: response.status, url: safe.href };
+        url = new URL(location, safe);
+        continue;
+      }
+      const lengthHeader = response.headers.get("content-length");
+      let length = lengthHeader === null ? NaN : Number(lengthHeader);
+      if (response.ok && !Number.isFinite(length)) {
+        // Some hosts omit Content-Length on HEAD; a 1-byte range GET
+        // reveals the total via Content-Range without downloading the file.
+        try {
+          const ranged = await fetch(safe.href, {
+            method: "GET", redirect: "manual", signal: controller.signal,
+            headers: { "range": "bytes=0-0", "user-agent": "studioCALX-Inspector/0.1 (+https://studiocalx.pages.dev/inspector-guide.html)" },
+          });
+          const range = ranged.headers.get("content-range") || "";
+          const total = Number(range.split("/")[1]);
+          if (Number.isFinite(total) && total > 0) length = total;
+          await ranged.body?.cancel();
+        } catch { /* size stays unconfirmed */ }
+      }
+      return {
+        ok: response.ok, status: response.status, url: safe.href,
+        contentType: (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() || null,
+        contentLength: Number.isFinite(length) && length >= 0 ? length : null,
+      };
+    } catch {
+      return { ok: false, reason: "unreachable", url: safe.href };
+    } finally { clearTimeout(timeout); }
+  }
+  return { ok: false, reason: "redirect", url: url.href };
+}
+
+async function fetchTextCapped(rawUrl, deadline, capBytes) {
+  const safe = publicWebUrl(rawUrl);
+  if (!safe) return null;
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) return null;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), Math.min(MEASURED_TIMEOUT_MS, remaining));
+  try {
+    const response = await fetch(safe.href, {
+      method: "GET", redirect: "manual", signal: controller.signal,
+      headers: { "user-agent": "studioCALX-Inspector/0.1 (+https://studiocalx.pages.dev/inspector-guide.html)" },
+    });
+    if (!response.ok || !response.body) { await response.body?.cancel(); return { status: response.status, text: null }; }
+    const reader = response.body.getReader();
+    const chunks = []; let total = 0; let truncated = false;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > capBytes) { truncated = true; await reader.cancel(); break; }
+      chunks.push(value);
+    }
+    reader.releaseLock();
+    const bytes = new Uint8Array(chunks.reduce((n, c) => n + c.byteLength, 0));
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    return { status: response.status, text: new TextDecoder("utf-8", { fatal: false }).decode(bytes), truncated };
+  } catch { return null; } finally { clearTimeout(timeout); }
+}
+
+async function mapBatched(items, batchSize, fn) {
+  const results = [];
+  for (let i = 0; i < items.length; i += batchSize) {
+    results.push(...await Promise.all(items.slice(i, i + batchSize).map(fn)));
+  }
+  return results;
+}
+
+async function measuredEvidence(pages, first, rootOrigin, deadline) {
+  const home = pages[0];
+  const kb = (bytes) => Math.round(bytes / 102.4) / 10;
+  const items = [];
+  items.push({ id: "html-size", label: "トップページのHTMLの量",
+    text: `トップページのHTMLは約${kb(first.htmlBytes)}KBでした（画像・CSS・JavaScriptは含みません）。` });
+  items.push({ id: "response-time", label: "トップページの取得時間",
+    text: `取得にかかった時間は約${Math.round(first.elapsedMs / 100) / 10}秒でした（1回の計測で、回線や時間帯で変わります）${first.redirects ? `。転送は${first.redirects}回ありました` : ""}。` });
+
+  if (home.ogImage) {
+    const og = await headCheck(home.ogImage, home.url, deadline);
+    items.push({ id: "og-image", label: "共有用画像（og:image）",
+      text: og.ok
+        ? `共有用画像（og:image）は取得できました${og.contentLength !== null ? `（約${kb(og.contentLength)}KB）` : ""}。`
+        : "共有用画像（og:image）の指定はありますが、取得を確認できませんでした（無いとは断定しません）。" });
+  } else {
+    items.push({ id: "og-image", label: "共有用画像（og:image）",
+      text: "共有用画像（og:image）の指定は確認できませんでした。" });
+  }
+
+  const robots = await fetchTextCapped(new URL("/robots.txt", rootOrigin).href, deadline, 65536);
+  let sitemapUrl = null;
+  if (robots?.text) {
+    const match = robots.text.match(/^\s*sitemap:\s*(\S+)/im);
+    if (match) sitemapUrl = match[1];
+  }
+  const sitemap = await fetchTextCapped(sitemapUrl || new URL("/sitemap.xml", rootOrigin).href, deadline, 262144);
+  const sitemapCount = sitemap?.text ? (sitemap.text.match(/<loc>/gi) || []).length : 0;
+  items.push({ id: "robots-sitemap", label: "robots.txt と sitemap",
+    text: [
+      robots?.text ? "robots.txt がありました" : "robots.txt は確認できませんでした",
+      sitemap?.text
+        ? `sitemap があり、URLの記載は${sitemap.truncated ? "少なくとも" : ""}${sitemapCount}件でした`
+        : "sitemap は確認できませんでした",
+    ].join("。") + "（確認できなかったものは、無いとは断定しません）。" });
+
+  const imageSrcs = [...new Set(pages.flatMap((page) =>
+    page.images.map((image) => image.src).filter((src) => src && !/^data:/i.test(src))))]
+    .slice(0, MAX_MEASURED_ITEMS);
+  if (imageSrcs.length) {
+    const results = await mapBatched(imageSrcs, 5, (src) => headCheck(src, home.url, deadline));
+    const sized = results.filter((r) => r.ok && r.contentLength !== null);
+    const heaviest = sized.sort((a, b) => b.contentLength - a.contentLength)[0];
+    items.push({ id: "heavy-images", label: "画像の重さ",
+      text: heaviest
+        ? `確認できた画像${sized.length}件の中で最も重いのは約${kb(heaviest.contentLength)}KBでした（最大${MAX_MEASURED_ITEMS}件までの確認で、背景画像や遅延読み込みの画像は含みません）。`
+        : `画像の重さは確認できませんでした（最大${MAX_MEASURED_ITEMS}件までの確認で、背景画像等は含みません）。` });
+  }
+
+  const linkUrls = [...new Set(pages.flatMap((page) => page.links
+    .map((link) => normalizePageLink(link.href, page.url, rootOrigin)?.href)
+    .filter(Boolean)))].filter((href) => !pages.some((page) => page.url === href))
+    .slice(0, MAX_MEASURED_ITEMS);
+  if (linkUrls.length) {
+    const results = await mapBatched(linkUrls, 5, (href) => headCheck(href, home.url, deadline));
+    const broken = results.filter((r) => r.status === 404 || r.status === 410);
+    const unconfirmed = results.filter((r) => !r.ok && r.status !== 404 && r.status !== 410);
+    items.push({ id: "broken-links", label: "リンクの応答",
+      text: `同じサイト内のリンク${results.length}件を確認し、${broken.length ? `応答が「見つかりません」だったリンクが${broken.length}件ありました` : "「見つかりません」という応答はありませんでした"}${unconfirmed.length ? `。応答を確認できなかったリンクが${unconfirmed.length}件あります（bot対策で応答しない場合もあるため、切れていると断定はしません）` : ""}（最大${MAX_MEASURED_ITEMS}件までの確認です）。` });
+  }
+
+  return { note: "実測の証拠です。点数には入れていません。", items };
+}
+
 async function inspectSite(inputUrl) {
   const initial = publicWebUrl(inputUrl);
   if (!initial) throw new Error("invalid-url");
@@ -802,6 +965,7 @@ async function inspectSite(inputUrl) {
   const links = pageLinks(pages, rootOrigin);
   const checks = buildChecks(pages, initial.href, links, reachableUrls);
   const score = calculateInspectorScore(checks);
+  const measured = await measuredEvidence(pages, first, rootOrigin, Date.now() + 15000);
   return {
     inspectedAt: new Date().toISOString(),
     requestedUrl: initial.href,
@@ -814,6 +978,7 @@ async function inspectSite(inputUrl) {
     })),
     skippedPages,
     score,
+    measured,
     limitations: [
       "公開HTMLを対象にした簡易点検です。画面の実際の見え方、アクセス解析、売上、検索順位、問い合わせ成果は確認できません。",
       "取得できなかったページは採点対象から除外しています。料金情報が必要な事業かどうかも、公開情報だけでは判断しません。",
